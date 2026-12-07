@@ -1,0 +1,2424 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>WannShop | Wann Coin Market</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#08080a;min-height:100vh;color:#e2e2e6;overflow-x:hidden}
+.neon-text{color:#d6d6dc;text-shadow:0 0 8px rgba(180,180,190,.45)}
+#loadingScreen{position:fixed;inset:0;background:#08080a;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999999;transition:opacity .5s}
+#loadingScreen.hide{opacity:0;pointer-events:none}
+.spinner{width:50px;height:50px;border:4px solid rgba(180,180,190,.15);border-top:4px solid #b8b8c0;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:20px}
+@keyframes spin{100%{transform:rotate(360deg)}}
+#loadingScreen p{color:#b8b8c0;font-size:.9rem}
+#errorScreen{position:fixed;inset:0;background:#08080a;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:999998;padding:2rem;text-align:center}
+#errorScreen.show{display:flex}
+#errorScreen i{font-size:3rem;color:#ff5c72;margin-bottom:1rem}
+#errorScreen pre{background:rgba(255,92,114,.1);border:1px solid #ff5c72;border-radius:12px;padding:1rem;font-size:.7rem;text-align:left;max-width:100%;overflow:auto;color:#ff9caa;margin-top:1rem;white-space:pre-wrap;word-break:break-all}
+.app-container{max-width:500px;margin:0 auto;background:#08080a;min-height:100vh;position:relative;padding-bottom:75px;overflow-x:hidden}
+.app-header{display:flex;justify-content:space-between;align-items:center;padding:.8rem 1rem;background:rgba(12,12,14,.95);backdrop-filter:blur(10px);border-bottom:1px solid #1e1e22;position:sticky;top:0;z-index:50;flex-wrap:wrap;gap:6px}
+.app-header h2{font-size:.95rem;color:#d6d6dc}
+.header-buttons{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.logout-btn{background:linear-gradient(135deg,#3a3a40,#1e1e22);border:1px solid #3a3a40;color:#d6d6dc;padding:5px 12px;border-radius:20px;font-size:.65rem;cursor:pointer;font-weight:bold;box-shadow:0 0 10px rgba(180,180,190,.15)}
+.sync-status{background:rgba(180,180,190,.08);border:1px solid #2a2a2e;color:#b8b8c0;padding:4px 10px;border-radius:20px;font-size:.6rem;display:inline-flex;align-items:center;gap:4px}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#5ad47a;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+.bottom-nav-wrapper{position:fixed;bottom:0;left:0;right:0;max-width:500px;margin:0 auto;background:rgba(12,12,14,.97);backdrop-filter:blur(15px);border-top:1px solid #2a2a2e;z-index:100;overflow-x:auto;white-space:nowrap;scrollbar-width:none;padding:0 4px}
+.bottom-nav-wrapper::-webkit-scrollbar{display:none}
+.bottom-nav{display:flex;justify-content:space-around;align-items:center;padding:8px 0 16px;min-width:100%}
+.nav-item{display:inline-flex;flex-direction:column;align-items:center;gap:1px;background:none;border:none;color:#6a6a70;font-size:9px;cursor:pointer;padding:3px 8px;border-radius:20px;position:relative;transition:all .3s}
+.nav-item.active{color:#d6d6dc;text-shadow:0 0 10px rgba(180,180,190,.35)}
+.nav-item span:first-child{font-size:18px}
+.notification-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;background:#ff5c72;border-radius:9px;color:#fff;font-size:10px;font-weight:bold;display:flex;align-items:center;justify-content:center;box-shadow:0 0 8px #ff5c72;border:2px solid #08080a;line-height:1;animation:badgePop .3s ease}
+@keyframes badgePop{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+.auto-expand-textarea,.neon-input{width:100%;padding:10px 12px;background:rgba(18,18,22,.9);border:1px solid #2a2a2e;border-radius:16px;color:#e2e2e6;font-size:.95rem;transition:.3s}
+.auto-expand-textarea{resize:none;overflow-y:auto;max-height:150px;font-family:inherit;line-height:1.5}
+.auto-expand-textarea:focus,.neon-input:focus{outline:none;border-color:#4a4a52;box-shadow:0 0 15px rgba(180,180,190,.25)}
+.btn-primary{background:linear-gradient(135deg,#3a3a40,#1e1e22);border:1px solid #4a4a52;padding:11px;border-radius:30px;color:#e2e2e6;font-weight:bold;cursor:pointer;width:100%;transition:.3s;box-shadow:0 0 12px rgba(180,180,190,.2);font-size:.95rem}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 24px rgba(180,180,190,.4)}
+.btn-google{background:#f5f5f7;color:#1a1a1e;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px;border-radius:30px;border:1px solid #ddd;font-weight:600;cursor:pointer;width:100%;font-size:.95rem;transition:.3s}
+.btn-google svg{width:20px;height:20px}
+.btn-small{width:auto!important;padding:5px 14px!important;font-size:11px!important}
+.divider{display:flex;align-items:center;gap:10px;margin:1rem 0;color:#6a6a70;font-size:12px}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:#2a2a2e}
+.message-left,.message-right{display:flex;margin-bottom:8px;align-items:flex-end;gap:6px}
+.message-left{justify-content:flex-start}
+.message-right{justify-content:flex-end}
+.message-bubble-left{background:rgba(30,30,34,.9);border:1px solid #2a2a2e;border-radius:18px 18px 18px 4px;padding:8px 14px;max-width:75%;color:#e2e2e6;white-space:pre-wrap;word-wrap:break-word}
+.message-bubble-right{background:linear-gradient(135deg,#3a3a40,#1e1e22);border:1px solid #4a4a52;border-radius:18px 18px 4px 18px;padding:8px 14px;max-width:75%;color:#f5f5f7;white-space:pre-wrap;word-wrap:break-word}
+.message-sender{font-size:10px;margin-bottom:2px;opacity:.6}
+.message-time{font-size:8px;margin-top:4px;opacity:.4;text-align:right}
+.msg-delete-btn{background:rgba(255,92,114,.15);border:1px solid #ff5c72;color:#ff5c72;width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-bottom:4px}
+.chat-image{max-width:180px;max-height:180px;border-radius:12px;cursor:pointer}
+.image-viewer{position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(10px)}
+.image-viewer-header{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:.8rem 1rem;background:rgba(0,0,0,.6)}
+.image-viewer-header button{background:rgba(20,20,24,.9);border:1px solid #3a3a40;color:#d6d6dc;padding:8px 14px;border-radius:30px;cursor:pointer;font-size:14px}
+.image-viewer-content{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:60px 16px 16px}
+.image-viewer-content img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.8rem;padding:.8rem}
+.product-card{background:rgba(18,18,22,.9);border-radius:18px;padding:.8rem;border:1px solid #2a2a2e;transition:.3s}
+.product-card:hover{border-color:#4a4a52;box-shadow:0 0 22px rgba(180,180,190,.25);transform:translateY(-4px)}
+.product-card img{width:100%;height:100px;object-fit:cover;border-radius:12px}
+.product-card h4{font-size:.85rem;margin:6px 0}
+.product-card p{font-size:.8rem;opacity:.85}
+.admin-section{padding:.8rem}
+.admin-card{background:rgba(18,18,22,.85);border-radius:18px;padding:1rem;margin-bottom:.8rem;border:1px solid #2a2a2e}
+.user-item{border-bottom:1px solid #1e1e22;padding:10px;margin-bottom:6px}
+.profile-header{text-align:center;padding:1.5rem;background:linear-gradient(135deg,rgba(58,58,64,.4),rgba(30,30,34,.4));border-radius:30px;margin:.8rem;border:1px solid #2a2a2e}
+.avatar-wrap{display:inline-block;position:relative;margin-bottom:.8rem}
+.profile-avatar{width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid #4a4a52;cursor:pointer;box-shadow:0 0 22px rgba(180,180,190,.3);transition:.3s;display:flex;align-items:center;justify-content:center}
+.avatar-cam{position:absolute;bottom:0;right:0;background:#3a3a40;color:#e2e2e6;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;border:2px solid #08080a}
+.action-card{background:rgba(18,18,22,.85);border-radius:18px;padding:1.2rem;text-align:center;cursor:pointer;border:1px solid #2a2a2e;transition:.3s}
+.action-card:hover{border-color:#4a4a52;box-shadow:0 0 22px rgba(180,180,190,.3);transform:translateY(-3px)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:1rem;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-content{background:#121216;border-radius:28px;padding:1.2rem;max-width:450px;width:100%;border:1px solid #3a3a40;box-shadow:0 0 50px rgba(180,180,190,.25);max-height:90vh;overflow-y:auto}
+.hidden{display:none!important}
+.toast{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:#3a3a40;color:#f5f5f7;padding:10px 22px;border-radius:30px;z-index:1001;font-weight:bold;max-width:90%;text-align:center;font-size:.9rem}
+.welcome-banner{background:linear-gradient(135deg,rgba(58,58,64,.4),rgba(30,30,34,.3));border-radius:18px;padding:1.5rem;text-align:center;margin-bottom:1rem;border:1px solid #2a2a2e}
+.button-group{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.history-item,.public-history-item{background:rgba(18,18,22,.85);border-radius:14px;padding:10px;margin-bottom:8px;border-left:4px solid #4a4a52}
+.download-btn{background:rgba(180,180,190,.1);border:1px solid #4a4a52;color:#d6d6dc;padding:4px 10px;border-radius:20px;font-size:11px;cursor:pointer;margin-top:6px;margin-right:4px}
+.payment-warning{background:rgba(255,92,114,.12);border:1px solid #ff5c72;border-radius:12px;padding:8px;margin-top:8px;text-align:center;color:#ff9caa;font-size:11px}
+.developer-badge{background:#3a3a40;color:#f5f5f7;padding:2px 8px;border-radius:20px;font-size:9px;margin-left:6px;border:1px solid #4a4a52}
+.stars{display:flex;gap:4px;margin:8px 0;justify-content:center}
+.star{font-size:24px;cursor:pointer;color:#3a3a40;transition:.2s}
+.star.active{color:#e0c060;text-shadow:0 0 8px rgba(224,192,96,.6)}
+.review-text{font-size:11px;color:#9a9aa2;margin-top:4px;font-style:italic}
+.chat-fab{position:fixed;bottom:150px;right:16px;width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#3a3a40,#1e1e22);border:1px solid #4a4a52;color:#e2e2e6;font-size:22px;cursor:pointer;box-shadow:0 0 22px rgba(180,180,190,.3);z-index:200;display:flex;align-items:center;justify-content:center}
+.cs-fab{position:fixed;bottom:92px;right:16px;width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#3a3a40,#1e1e22);border:1px solid #4a4a52;color:#e2e2e6;font-size:20px;cursor:pointer;box-shadow:0 0 22px rgba(180,180,190,.3);z-index:200;display:flex;align-items:center;justify-content:center}
+.cs-label{position:fixed;bottom:100px;right:72px;background:rgba(18,18,22,.95);color:#d6d6dc;padding:4px 10px;border-radius:14px;font-size:10px;border:1px solid #2a2a2e;white-space:nowrap;z-index:200}
+
+/* BOTTOM SHEET */
+.sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:1200;opacity:0;pointer-events:none;transition:opacity .35s ease}
+.sheet-backdrop.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:500px;margin:0 auto;background:#121216;border-top-left-radius:24px;border-top-right-radius:24px;border-top:1px solid #3a3a40;box-shadow:0 -10px 40px rgba(0,0,0,.6);transform:translateY(100%);transition:transform .45s cubic-bezier(.22,1,.36,1);z-index:1201;max-height:55vh;display:flex;flex-direction:column;overflow:hidden}
+.sheet.open{transform:translateY(0)}
+.sheet-handle{width:44px;height:5px;border-radius:3px;background:#3a3a40;margin:10px auto 4px;flex-shrink:0}
+.sheet-title{padding:6px 18px 10px;font-size:.95rem;color:#d6d6dc;font-weight:600;text-align:center;flex-shrink:0}
+.sheet-list{overflow-y:auto;padding:0 12px 16px;flex:1}
+.sheet-item{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:rgba(30,30,34,.9);border:1px solid #2a2a2e;border-radius:14px;margin-bottom:8px;color:#e2e2e6;cursor:pointer;font-size:.9rem;transition:.2s}
+.sheet-item:hover{border-color:#4a4a52;box-shadow:0 0 14px rgba(180,180,190,.2)}
+.sheet-item.selected{border-color:#6a6a72;box-shadow:0 0 18px rgba(180,180,190,.35);background:rgba(58,58,64,.55)}
+.sheet-item .check{color:#8ad89e;font-size:16px;opacity:0}
+.sheet-item.selected .check{opacity:1}
+.sheet-item small{display:block;color:#7a7a82;font-size:11px;margin-top:2px}
+
+/* QRIS */
+.qris-box{margin-top:14px;padding:16px;background:rgba(18,18,22,.9);border:1px solid #2a2a2e;border-radius:18px;text-align:center}
+.qris-box img{max-width:220px;width:100%;border-radius:12px;background:#fff;padding:8px}
+.qris-label{margin-top:10px;color:#d6d6dc;font-size:.85rem;font-weight:600;letter-spacing:1px}
+.qris-status{margin-top:6px;color:#8ad89e;font-size:.75rem}
+.qris-status.pending{color:#e0c060}
+.qris-status.failed{color:#ff5c72}
+.min-note{font-size:12px;color:#8a8a92;margin-top:8px;text-align:center;line-height:1.4}
+.locked-field{background:rgba(30,30,34,.7);border:1px dashed #3a3a40;color:#d6d6dc;font-weight:600}
+
+/* MENU ANIMATION */
+.menu-stage{position:relative;overflow:hidden;min-height:calc(100vh - 140px)}
+.menu-page{position:absolute;inset:0;opacity:0;transform:translateX(40px);transition:transform .45s cubic-bezier(.22,1,.36,1), opacity .35s ease;pointer-events:none;padding-bottom:20px}
+.menu-page.active{opacity:1;transform:translateX(0);pointer-events:auto}
+.menu-page.exit-left{transform:translateX(-60px);opacity:0}
+.menu-page.exit-right{transform:translateX(60px);opacity:0}
+
+/* CHAT PANEL SLIDE */
+.chat-panel{position:fixed;top:0;left:0;right:0;bottom:0;max-width:500px;margin:0 auto;background:#08080a;z-index:300;display:flex;flex-direction:column;overflow:hidden;height:100vh;height:100dvh;transform:translateX(100%);opacity:0;transition:transform .45s cubic-bezier(.22,1,.36,1), opacity .35s ease}
+.chat-panel.open{transform:translateX(0);opacity:1}
+.chat-header{padding:.8rem 1rem;background:rgba(12,12,14,.95);border-bottom:1px solid #2a2a2e;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.chat-header button{background:none;border:none;color:#d6d6dc;font-size:18px;cursor:pointer;padding:0 6px}
+.chat-tabs{display:flex;border-bottom:1px solid #1e1e22;flex-shrink:0;overflow-x:auto;scrollbar-width:none}
+.chat-tabs::-webkit-scrollbar{display:none}
+.chat-tab{flex:1;min-width:70px;padding:10px;text-align:center;background:none;border:none;color:#6a6a70;cursor:pointer;font-size:12px;position:relative}
+.chat-tab.active{color:#d6d6dc;border-bottom:2px solid #6a6a72}
+.chat-tab .notification-badge{top:2px;right:4px;min-width:16px;height:16px;font-size:9px}
+.chat-content{flex:1;overflow-y:auto;padding:.8rem;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@keyframes chatIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes chatBack{from{transform:translateX(-100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.chat-content.anim-in{animation:chatIn .45s cubic-bezier(.22,1,.36,1)}
+.chat-content.anim-back{animation:chatBack .45s cubic-bezier(.22,1,.36,1)}
+.user-item-chat{display:flex;align-items:center;justify-content:space-between;padding:10px;background:rgba(18,18,22,.9);border-radius:14px;margin-bottom:6px;border:1px solid #2a2a2e;flex-wrap:wrap;gap:6px;position:relative}
+.user-avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#2a2a2e;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.chat-input-area{padding:.6rem .8rem;background:rgba(12,12,14,.95);border-top:1px solid #1e1e22;display:flex;gap:6px;align-items:flex-end;flex-shrink:0;position:sticky;bottom:0;z-index:5}
+.chat-textarea{flex:1;padding:9px 14px;border-radius:20px;border:1px solid #3a3a40;background:rgba(18,18,22,.9);color:#e2e2e6;min-width:80px;font-size:.9rem;resize:none;overflow-y:hidden;max-height:110px;line-height:1.5;font-family:inherit;min-height:38px;outline:none;height:38px}
+.media-btn{background:none;border:none;color:#b8b8c0;font-size:18px;cursor:pointer;padding:4px 6px}
+.form-group{margin-bottom:.8rem}
+.form-group label{display:block;margin-bottom:4px;color:#b8b8c0;font-size:11px}
+.checkbox-container{display:flex;align-items:center;gap:8px;margin:12px 0;cursor:pointer}
+.form-container{padding:1.5rem;background:rgba(18,18,22,.9);border-radius:28px;margin:.8rem;border:1px solid #2a2a2e;box-shadow:0 0 24px rgba(180,180,190,.12)}
+.user-info{display:flex;align-items:center;gap:10px;flex:1;min-width:120px}
+.change-photo-btn{background:rgba(180,180,190,.1);border:1px solid #4a4a52;color:#d6d6dc;padding:6px 14px;border-radius:20px;cursor:pointer;margin-top:8px;font-size:12px}
+#authContainer .form-container{max-width:400px;margin:20px auto}
+.custom-popup{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.8);z-index:999999;padding:16px 28px;border-radius:16px;font-size:1rem;font-weight:600;max-width:90%;text-align:center;opacity:0;transition:all .5s cubic-bezier(.34,1.56,.64,1);pointer-events:none;backdrop-filter:blur(10px)}
+.custom-popup.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.custom-popup.hide{opacity:0;transform:translate(-50%,-50%) scale(.8)}
+.custom-popup.error{background:rgba(180,50,60,.95);color:#fff;border:1px solid #ff5c72;box-shadow:0 0 40px rgba(255,92,114,.5)}
+.custom-popup.success{background:rgba(40,140,70,.95);color:#fff;border:1px solid #8ad89e;box-shadow:0 0 40px rgba(138,216,158,.5)}
+.password-wrapper{position:relative;width:100%}
+.password-wrapper input{width:100%;padding-right:45px}
+.password-toggle{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;color:#b8b8c0;font-size:18px;cursor:pointer;padding:4px 8px}
+.forgot-link{text-align:right;color:#b8b8c0;font-size:12px;cursor:pointer;margin-top:6px;text-decoration:underline}
+.info-link{color:#b8b8c0;text-decoration:underline;word-break:break-all;font-weight:600}
+.tipe-tabs{display:flex;gap:8px;margin-bottom:12px}
+.tipe-tab{flex:1;padding:10px;text-align:center;background:rgba(18,18,22,.9);border:1px solid #2a2a2e;border-radius:16px;color:#6a6a70;cursor:pointer;font-size:12px;font-weight:600}
+.tipe-tab.active{background:linear-gradient(135deg,#3a3a40,#1e1e22);color:#f5f5f7;border-color:#4a4a52}
+.maintenance-overlay{position:fixed;inset:0;background:#08080a;z-index:9999999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;text-align:center;overflow-y:auto}
+.maintenance-text{color:#b8b8c0;font-size:1.1rem;font-weight:700;line-height:1.6;margin-bottom:1rem;max-width:400px}
+.btn-danger-triangle{background:linear-gradient(135deg,#7a2530,#3a1018);color:#fff;border:1px solid #ff5c72;padding:14px 24px;border-radius:30px;font-weight:700;font-size:1rem;cursor:pointer;box-shadow:0 0 25px rgba(255,92,114,.4);display:inline-flex;align-items:center;gap:10px;margin-top:1rem;text-decoration:none}
+body.data-lock #mainApp,body.data-lock #chatFab,body.data-lock #csFab,body.data-lock #csLabel{pointer-events:none}
+
+.chat-content{min-height:0;padding-bottom:.6rem}
+.chat-input-bar{flex-shrink:0;display:flex;align-items:flex-end;gap:6px;padding:.5rem .6rem;background:rgba(12,12,14,.97);border-top:1px solid #2a2a2e}
+.chat-input-bar:empty{display:none}
+.chat-input-bar .chat-textarea{flex:1;min-width:0}
+.chat-input-bar{flex-wrap:wrap}
+.chat-pending-tray{flex-basis:100%;display:none;gap:6px;overflow-x:auto;padding-bottom:4px}
+.chat-pending-item{position:relative;display:flex;align-items:center;gap:6px;background:rgba(18,18,22,.9);border:1px solid #2a2a2e;border-radius:12px;padding:4px 24px 4px 4px;flex-shrink:0;max-width:200px}
+.chat-pending-thumb{width:44px;height:44px;object-fit:cover;border-radius:8px;flex-shrink:0}
+.chat-pending-file{display:flex;align-items:center;justify-content:center;background:#1e1e22;color:#b8b8c0}
+.chat-pending-name{font-size:11px;color:#b8b8c0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px}
+.chat-pending-x{position:absolute;top:2px;right:2px;background:#3a3a40;border:none;color:#e2e2e6;border-radius:50%;width:18px;height:18px;font-size:10px;cursor:pointer}
+.chat-image{max-width:200px;max-height:220px;border-radius:12px;cursor:pointer;display:block}
+.chat-video-box{position:relative;width:200px;max-width:100%;border-radius:12px;overflow:hidden;cursor:pointer;background:#000}
+.chat-video-box video{width:100%;display:block;pointer-events:none}
+.chat-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;pointer-events:none}
+.chat-file-row{display:flex;align-items:center;gap:8px;min-width:180px;max-width:260px}
+.chat-file-row .fa-file{font-size:20px;color:#b8b8c0;flex-shrink:0}
+.chat-file-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.chat-file-dl{background:#2a2a30;border:1px solid #3a3a40;color:#e2e2e6;border-radius:50%;width:32px;height:32px;cursor:pointer;flex-shrink:0}
+.media-viewer{position:fixed;inset:0;z-index:2000;background:#000;display:flex;flex-direction:column}
+.mv-top{display:flex;align-items:center;gap:10px;padding:12px;flex-shrink:0}
+.mv-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e2e2e6;font-size:14px}
+.mv-btn{background:rgba(40,40,46,.9);border:1px solid #3a3a40;color:#f5f5f7;width:38px;height:38px;border-radius:50%;cursor:pointer;flex-shrink:0}
+.mv-body{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+.mv-body img,.mv-body video{max-width:100%;max-height:100%;object-fit:contain}
+.mv-center-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;transition:opacity .2s}
+.mv-bottom{display:flex;align-items:center;gap:10px;padding:12px 14px 18px;flex-shrink:0;color:#d6d6dc;font-size:12px;font-variant-numeric:tabular-nums}
+.mv-bar{flex:1;height:6px;background:#2a2a30;border-radius:3px;cursor:pointer;position:relative}
+.mv-fill{height:100%;width:0;background:#b8b8c0;border-radius:3px}
+.chat-attach-btn{background:rgba(180,180,190,.08);border:1px solid #3a3a40;color:#d6d6dc;width:36px;height:36px;min-width:36px;border-radius:50%;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center}
+#chatSendBtn{width:auto!important;padding:8px 14px!important;font-size:14px!important;border-radius:50%}
+.chat-video{display:block;max-width:220px;width:100%;border-radius:12px}
+.chat-file{color:#d6d6dc;text-decoration:underline;word-break:break-all}
+</style>
+</head>
+<body>
+
+<div id="loadingScreen"><div class="spinner"></div><p><i class="fas fa-store"></i> Memuat WannShop...</p></div>
+
+<div id="errorScreen">
+  <i class="fas fa-exclamation-triangle"></i>
+  <h2 style="color:#ff5c72;">Terjadi Error</h2>
+  <p style="opacity:.7;margin-top:10px;">Screenshot ini & kirim ke admin.</p>
+  <pre id="errorDetail">-</pre>
+  <button onclick="location.reload()" class="btn-primary" style="margin-top:20px;max-width:260px;"><i class="fas fa-sync"></i> Refresh</button>
+</div>
+
+<div id="maintenanceOverlay" class="maintenance-overlay hidden"></div>
+
+<div class="app-container" id="app">
+  <div id="authContainer"></div>
+  <div id="mainApp" class="hidden"></div>
+  <div id="bottomNavWrapper" class="bottom-nav-wrapper hidden"></div>
+  <button id="chatFab" class="chat-fab hidden"><i class="fas fa-comment"></i></button>
+  <div id="csLabel" class="cs-label hidden"><i class="fas fa-headset"></i> CUSTOMER SERVICE</div>
+  <button id="csFab" class="cs-fab hidden"><i class="fas fa-headset"></i></button>
+  <div id="chatPanel" class="chat-panel hidden"></div>
+  <div id="sheetBackdrop" class="sheet-backdrop"></div>
+  <div id="sheet" class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="sheetTitle">Pilih</div>
+    <div class="sheet-list" id="sheetList"></div>
+  </div>
+</div>
+
+<script>
+window.onerror = function(msg, url, line) {
+    console.error("GLOBAL ERROR:", msg, url, line);
+    if (/^Script error\.?$/i.test(String(msg)) || /^https?:\/\/([^\/]*\.)?(gstatic\.com|google\.com|googleapis\.com|firebaseio\.com|firebaseapp\.com|cloudflare\.com|jsdelivr\.net)(\/|:|$)/i.test(String(url||''))) return false;
+    try { document.getElementById('loadingScreen').classList.add('hide'); document.getElementById('errorDetail').textContent = msg + "\nLine: " + line; document.getElementById('errorScreen').classList.add('show'); } catch(e){}
+    return false;
+};
+</script>
+
+<script>
+// ==========================================
+// GATEWAY CONFIG
+// ==========================================
+const GATEWAY_CONFIG = {
+    // URL Cloudflare Worker proxy milik kamu (lihat worker.js). API key disimpan di Worker, BUKAN di file ini.
+    BASE_URL: "https://onlyjee.my.id/v1/payments",
+    // Kosongkan. Isi hanya untuk uji coba langsung ke gateway (tidak aman: key terlihat oleh siapa pun).
+    API_KEY: "ojp_lKFzdOvOuPVNfBZ5mvJ-1wHrwjPKPyV2SQkcQK1ysnBqvJ2o",
+    ENVIRONMENT: "live",
+    EXPIRES_MINUTES: 10
+};
+
+var firebaseConfig = {
+    apiKey: "AIzaSyDO6MMtXJEhetdgh-uGDLhTO0zeGbKPGrU",
+    authDomain: "wann-shop.firebaseapp.com",
+    databaseURL: "https://wann-shop-default-rtdb.firebaseio.com",
+    projectId: "wann-shop",
+    storageBucket: "wann-shop.firebasestorage.app",
+    messagingSenderId: "187110834789",
+    appId: "1:187110834789:web:eb4f6d3d3af6972677bc8c",
+    measurementId: "G-8PXJDNC93L"
+};
+
+var database = null, auth = null, storage = null, isFirebaseConnected = false;
+if (typeof firebase !== 'undefined' && firebase.initializeApp) {
+    if (!firebase.apps || firebase.apps.length === 0) firebase.initializeApp(firebaseConfig);
+    try { database = firebase.database(); } catch(e) { console.error("[ERR] Firebase database:", e && e.message); }
+    try { auth = firebase.auth(); } catch(e) {}
+    try { storage = firebase.storage(); } catch(e) {}
+    isFirebaseConnected = !!database;
+}
+
+var appData = {
+    users: [], products: [], paymentMethods: [], transactions: [],
+    publicHistory: [], reviews: [], messages: [], globalMessages: [], infoMessages: [],
+    productCounter: 1, lastSeen: {}
+};
+var currentUser = null;
+var currentMenu = 'beranda';
+var currentChatView = 'users';
+var currentChatTarget = null;
+var rememberMe = false;
+var maintenanceData = null;
+var notificationCounts = { beranda:0, produk:0, history:0, publichistory:0, info:0, chat:0 };
+var chatNotificationCounts = { users: 0, inbox: 0, global: 0, chat: 0 };
+var usersReady = false, fullDataLoaded = false, usersFromDb = false, sessionFromCache = false;
+var _resolveUsersReady = null;
+var usersReadyPromise = new Promise(function(res){ _resolveUsersReady = res; });
+function markUsersReady() { if (usersReady) return; usersReady = true; if (_resolveUsersReady) _resolveUsersReady(); }
+function setDataLock(on) {}
+function awaitUsers() {
+    if (usersReady) return Promise.resolve(true);
+    return Promise.race([
+        usersReadyPromise.then(function(){ return true; }),
+        new Promise(function(res){ setTimeout(function(){ res(false); }, 8000); })
+    ]);
+}
+
+var defaultUsers = [{ id:'dev_1', email:'raffsopspoken@gmail.com', username:'WannTheClown', password:'', role:'developer', avatar:'', coins:999999, isBanned:false, hasPassword:true, provider:'email' }];
+var defaultPaymentMethods = [
+    { id:'qris_1', type:'qris', name:'QRIS OTOMATIS', locked:true },
+    { id:'bank_1', type:'bank', bankName:'BCA', accountNumber:'-', accountName:'WannShop' },
+    { id:'ewallet_1', type:'ewallet', platform:'dana', number:'085134733477', name:'WannShop' },
+    { id:'manual_1', type:'manual', contactLink:'https://wa.me/6285134733477', name:'Admin WannShop' }
+];
+var GOOGLE_SVG = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+
+var PLACEHOLDER_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150"><rect width="150" height="150" fill="#1e1e22"/><text x="75" y="82" font-size="14" fill="#6a6a70" text-anchor="middle" font-family="sans-serif">No Image</text></svg>');
+function safeUrl(u) { u = String(u || '').trim(); return /^https?:\/\//i.test(u) ? u : ''; }
+function safeImg(u) {
+    u = String(u || '').trim();
+    if (!u || u.indexOf('via.placeholder.com') !== -1) return PLACEHOLDER_IMG;
+    return (/^https?:\/\//i.test(u) || /^data:image\//i.test(u)) ? escHtml(u) : PLACEHOLDER_IMG;
+}
+// Perkecil foto profil (maks 256px, JPEG) supaya node users di database tidak membengkak
+function shrinkImage(file, max) {
+    return new Promise(function(resolve, reject) {
+        var fr = new FileReader();
+        fr.onerror = function(){ reject(new Error('Gagal membaca file')); };
+        fr.onload = function() {
+            var img = new Image();
+            img.onerror = function(){ reject(new Error('File bukan gambar yang valid')); };
+            img.onload = function() {
+                try {
+                    var sc = Math.min(1, max / Math.max(img.width, img.height));
+                    var w = Math.max(1, Math.round(img.width * sc)), h = Math.max(1, Math.round(img.height * sc));
+                    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+                    cv.getContext('2d').drawImage(img, 0, 0, w, h);
+                    resolve(cv.toDataURL('image/jpeg', 0.85));
+                } catch(e) { reject(e); }
+            };
+            img.src = fr.result;
+        };
+        fr.readAsDataURL(file);
+    });
+}
+// Tambah/kurangi coin langsung di database secara atomik (tidak menimpa perubahan lain)
+function addCoinsAtomic(uid, delta) {
+    if (!database) return Promise.reject(new Error('Database belum terhubung'));
+    return database.ref('users/' + uid + '/coins').transaction(function(c){ return (Number(c) || 0) + Number(delta); });
+}
+// Kurangi coin hanya bila saldo cukup. Mengembalikan { ok, coins }
+async function spendCoinsAtomic(uid, price) {
+    if (!database) throw new Error('Database belum terhubung');
+    var ref = database.ref('users/' + uid + '/coins');
+    var cur = Number((await ref.once('value')).val()) || 0;
+    if (cur < price) return { ok: false, coins: cur };
+    var r = await ref.transaction(function(c){
+        if (c === null) return cur;
+        c = Number(c) || 0;
+        return c >= price ? c - price : undefined;
+    });
+    return { ok: !!r.committed, coins: r.snapshot ? Number(r.snapshot.val()) || 0 : cur - price };
+}
+
+function showPopup(message, type) {
+    try {
+        var old = document.querySelector('.custom-popup'); if (old) old.remove();
+        var p = document.createElement('div');
+        p.className = 'custom-popup ' + (type || 'error');
+        p.innerHTML = message;
+        document.body.appendChild(p);
+        setTimeout(function(){ p.classList.add('show'); }, 20);
+        setTimeout(function(){ p.classList.remove('show'); p.classList.add('hide'); setTimeout(function(){ if (p.parentNode) p.remove(); }, 500); }, 3500);
+    } catch(e) {}
+}
+
+function linkify(text) {
+    if (!text) return '';
+    var escaped = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    var urlRegex = /((https?:\/\/[^\s<]+)|(www\.[^\s<]+)|(wa\.me\/[^\s<]+)|(t\.me\/[^\s<]+))/gi;
+    return escaped.replace(urlRegex, function(match) {
+        var href = match;
+        if (/^www\./i.test(match)) href = 'https://' + match;
+        else if (/^wa\.me\//i.test(match)) href = 'https://' + match;
+        else if (/^t\.me\//i.test(match)) href = 'https://' + match;
+        return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" class="info-link">' + match + '</a>';
+    });
+}
+
+async function fbSave(path, data) {
+    if (!database) return false;
+    try {
+        var ref = database.ref(path);
+        // Bersihkan nilai undefined (Realtime Database menolaknya, dan dulu gagal tanpa terlihat)
+        if (Array.isArray(data)) {
+            var obj = {}; data.forEach(function(item){ if (item && item.id) obj[item.id] = item; });
+            await ref.set(JSON.parse(JSON.stringify(obj)));
+        } else { await ref.set(data === undefined ? null : JSON.parse(JSON.stringify(data))); }
+        return true;
+    } catch(e) { console.error("[ERR] Save " + path + ":", e.message); return false; }
+}
+async function fbSaveUser(user) {
+    if (!database || !user || !user.id) return false;
+    try { await database.ref('users/' + user.id).set(user); return true; } catch(e) { return false; }
+}
+async function fbLoad() {
+    if (!database) { resetDefault(); usersFromDb = false; markUsersReady(); return false; }
+    try {
+        var s1 = await Promise.all([ database.ref('users').once('value'), database.ref('maintenance').once('value') ]);
+        var snap = s1[0];
+        appData.users = snap.val() ? Object.values(snap.val()) : JSON.parse(JSON.stringify(defaultUsers));
+        if (!snap.val()) await fbSave('users', defaultUsers);
+        maintenanceData = s1[1].val() || null;
+        usersFromDb = true; markUsersReady();
+
+        var names = ['products','paymentMethods','transactions','publicHistory','reviews','messages','globalMessages','infoMessages','meta/lastSeen','meta/productCounter'];
+        var snaps = await Promise.all(names.map(function(n){
+            return database.ref(n).once('value').catch(function(){ return null; });
+        }));
+        var vals = function(i){ return (snaps[i] && snaps[i].val()) ? Object.values(snaps[i].val()) : []; };
+        appData.products = vals(0);
+        appData.paymentMethods = JSON.parse(JSON.stringify(defaultPaymentMethods));
+        if (snaps[1] && snaps[1].val()) {
+            var loaded = Object.values(snaps[1].val());
+            // Pastikan QRIS selalu ada dan tidak bisa dihapus
+            if (!loaded.find(function(m){ return m.id === 'qris_1'; })) loaded.unshift({ id:'qris_1', type:'qris', name:'QRIS OTOMATIS', locked:true });
+            appData.paymentMethods = loaded;
+        } else await fbSave('paymentMethods', defaultPaymentMethods);
+        appData.transactions = vals(2); appData.publicHistory = vals(3); appData.reviews = vals(4);
+        appData.messages = vals(5); appData.globalMessages = vals(6); appData.infoMessages = vals(7);
+        appData.lastSeen = (snaps[8] && snaps[8].val()) || {};
+        appData.productCounter = (snaps[9] && snaps[9].val()) || 1;
+        return true;
+    } catch(e) {
+        console.error('[ERR] fbLoad:', e && e.message);
+        if (!usersReady) { resetDefault(); usersFromDb = false; }
+        markUsersReady();
+        return false;
+    }
+}
+function resetDefault() {
+    appData.users = JSON.parse(JSON.stringify(defaultUsers));
+    appData.paymentMethods = JSON.parse(JSON.stringify(defaultPaymentMethods));
+    appData.products = []; appData.transactions = []; appData.publicHistory = []; appData.reviews = [];
+    appData.messages = []; appData.globalMessages = []; appData.infoMessages = [];
+    appData.productCounter = 1; appData.lastSeen = {}; maintenanceData = null;
+}
+
+var _listenersSetup = false;
+function setupListeners() {
+    if (_listenersSetup || !database) return; _listenersSetup = true;
+    try {
+        database.ref('infoMessages').on('value', function(s){
+            var oldCount = appData.infoMessages.length;
+            appData.infoMessages = s.val()?Object.values(s.val()):[];
+            if (appData.infoMessages.length > oldCount && currentMenu !== 'info' && currentUser) notificationCounts.info += (appData.infoMessages.length - oldCount);
+            if(currentMenu==='info') renderInfoMessages();
+            renderSoon();
+        });
+        database.ref('products').on('value', function(s){
+            var oldCount = appData.products.length;
+            appData.products = s.val()?Object.values(s.val()):[];
+            if (appData.products.length > oldCount && currentMenu !== 'produk' && currentUser) notificationCounts.produk += (appData.products.length - oldCount);
+            renderSoon();
+        });
+        database.ref('messages').on('value', function(s){
+            appData.messages = s.val()?Object.values(s.val()):[];
+            if (currentChatView === 'chat') renderChatContent();
+            updateChatBadges(); renderSoon();
+        });
+        database.ref('globalMessages').on('value', function(s){
+            var oldCount = appData.globalMessages.length;
+            appData.globalMessages = s.val()?Object.values(s.val()):[];
+            if (appData.globalMessages.length > oldCount && currentChatView !== 'global' && currentUser) chatNotificationCounts.global += (appData.globalMessages.length - oldCount);
+            if (currentChatView === 'global') renderChatContent();
+            renderChatPanelTabs(); renderSoon();
+        });
+        database.ref('publicHistory').on('value', function(s){
+            var oldCount = appData.publicHistory.length;
+            appData.publicHistory = s.val()?Object.values(s.val()):[];
+            if (appData.publicHistory.length > oldCount && currentMenu !== 'publichistory' && currentUser) notificationCounts.publichistory += (appData.publicHistory.length - oldCount);
+            renderSoon();
+        });
+        database.ref('reviews').on('value', function(s){ appData.reviews = s.val()?Object.values(s.val()):[]; renderSoon(); });
+        database.ref('users').on('value', function(s){
+            appData.users = s.val()?Object.values(s.val()):[];
+            if (currentUser) { var u = appData.users.find(function(x){return x&&x.id===currentUser.id;}); if (u) { currentUser = u; if (rememberMe) saveSession(); } }
+            renderSoon();
+        });
+        database.ref('paymentMethods').on('value', function(s){
+            if (s.val()) {
+                var loaded = Object.values(s.val());
+                if (!loaded.find(function(m){ return m.id === 'qris_1'; })) loaded.unshift({ id:'qris_1', type:'qris', name:'QRIS OTOMATIS', locked:true });
+                appData.paymentMethods = loaded;
+            }
+            renderSoon();
+        });
+        database.ref('transactions').on('value', function(s){ appData.transactions = s.val()?Object.values(s.val()):[]; renderSoon(); });
+        database.ref('maintenance').on('value', function(s){ maintenanceData = s.val() || null; checkMaintenance(); });
+    } catch(e) { console.warn("Listener error:", e); }
+}
+
+function isAdmin(){ return currentUser && (currentUser.role==='admin'||currentUser.role==='developer'); }
+function isDev(){ return currentUser && currentUser.role==='developer'; }
+
+function downloadFile(content, name, mime) {
+    mime = mime || 'application/octet-stream';
+    try {
+        var blob;
+        if (typeof content === 'string' && content.startsWith('data:')) {
+            var bs = atob(content.split(',')[1]);
+            var mt = content.split(',')[0].split(':')[1].split(';')[0];
+            var ab = new ArrayBuffer(bs.length); var ia = new Uint8Array(ab);
+            for (var i=0; i<bs.length; i++) ia[i] = bs.charCodeAt(i);
+            blob = new Blob([ab], {type: mt});
+        } else { blob = new Blob([content], {type: mime}); }
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); if (a.parentNode) a.remove(); }, 200);
+    } catch(e){ showPopup('<i class="fas fa-times-circle"></i> Gagal download', 'error'); }
+}
+// Riwayat pembelian disimpan di database per akun: histories/{userId}/{txId}
+var _myHistory = [], _histUid = null, _histRef = null;
+function getHistory() { return _myHistory; }
+function saveHistory() {}
+function listenMyHistory() {
+    if (!currentUser || !database) return;
+    if (_histUid === currentUser.id) return;
+    if (_histRef) _histRef.off();
+    _histUid = currentUser.id;
+    _histRef = database.ref('histories/' + _histUid);
+    _histRef.on('value', function(s){
+        var v = s.val() || {};
+        _myHistory = Object.values(v).filter(Boolean).sort(function(a, b){ return String(a.at || '').localeCompare(String(b.at || '')); });
+        if (currentMenu === 'history') render();
+    });
+}
+// Format tanggal: jam tanggal-bulan-tahun, contoh 16:30 04-12-2026
+function fmtDate(iso) {
+    var d = iso ? new Date(iso) : new Date();
+    if (isNaN(d)) return String(iso || '');
+    var p = function(n){ return (n < 10 ? '0' : '') + n; };
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ' ' + p(d.getDate()) + '-' + p(d.getMonth() + 1) + '-' + d.getFullYear();
+}
+function saveSession() {
+    if (rememberMe && currentUser) {
+        var u = currentUser;
+        var snap = { id: u.id, username: u.username, email: u.email, role: u.role, coins: u.coins, provider: u.provider || 'email', hasPassword: !!u.hasPassword };
+        if (u.avatar && String(u.avatar).length < 250000) snap.avatar = u.avatar;
+        try { localStorage.setItem('wann_session', JSON.stringify({ id: u.id, user: snap })); } catch(e) {}
+    } else { try { localStorage.removeItem('wann_session'); } catch(e){} }
+}
+function loadSession() {
+    try { var s = localStorage.getItem('wann_session');
+        if (s) { var d = JSON.parse(s); var fresh = appData.users.find(function(x){ return x && x.id === d.id; });
+            if (fresh && !fresh.isBanned) { currentUser = fresh; rememberMe = true; return true; } }
+    } catch(e){}
+    return false;
+}
+function restoreSessionFast() {
+    try {
+        var s = localStorage.getItem('wann_session'); if (!s) return false;
+        var d = JSON.parse(s);
+        if (!d || !d.user || !d.user.id) return false;
+        var u = d.user;
+        currentUser = { id: u.id, email: u.email || '', username: u.username || '', password: '', role: u.role || 'user', avatar: u.avatar || '', coins: u.coins || 0, isBanned: false, hasPassword: !!u.hasPassword, provider: u.provider || 'email' };
+        rememberMe = true;
+        return true;
+    } catch(e) { return false; }
+}
+function reconcileSession() {
+    if (!currentUser) { if (loadSession()) { rememberMe = true; saveSession(); } return; }
+    if (!sessionFromCache) return;
+    sessionFromCache = false;
+    if (!usersFromDb) return;
+    var fresh = appData.users.find(function(x){ return x && x.id === currentUser.id; });
+    if (fresh && !fresh.isBanned) { currentUser = fresh; saveSession(); return; }
+    var banned = !!(fresh && fresh.isBanned);
+    currentUser = null; rememberMe = false;
+    try { localStorage.removeItem('wann_session'); } catch(e) {}
+    showPopup(banned ? '<i class="fas fa-ban"></i> User dibanned!' : '<i class="fas fa-times-circle"></i> Sesi berakhir', 'error');
+}
+
+function genStruk(p, u, tid) {
+    var d = new Date();
+    return "╔══════════════════════════════════╗\n║    WannShop - STRUK PEMBELIAN    ║\n╠══════════════════════════════════╣\n║ USER  : " + u + "\n║ PRODUK: " + p.nama + "\n║ HARGA : " + p.hargaCoin + " COIN\n║ TGL   : " + d.toLocaleDateString('id-ID') + "\n║ JAM   : " + d.toLocaleTimeString('id-ID') + "\n║ TRX   : " + tid + "\n╠══════════════════════════════════╣\n║   TERIMA KASIH DARI WANN        ║\n╚══════════════════════════════════╝";
+}
+function bindPasswordToggles(root) {
+    (root || document).querySelectorAll('.password-toggle').forEach(function(btn){
+        if (btn._bound) return; btn._bound = true;
+        btn.onclick = function() {
+            var t = document.getElementById(btn.dataset.target);
+            if (!t) return;
+            var isP = t.type === 'password';
+            t.type = isP ? 'text' : 'password';
+            btn.innerHTML = isP ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>';
+        };
+    });
+}
+async function doLogout() {
+    var overlay = document.getElementById('maintenanceOverlay');
+    if (overlay) { overlay.classList.add('hidden'); overlay.innerHTML = ''; }
+    notificationCounts = { beranda:0, produk:0, history:0, publichistory:0, info:0, chat:0 };
+    chatNotificationCounts = { users: 0, inbox: 0, global: 0, chat: 0 };
+    resetQrisUi();
+    try { if (auth) await auth.signOut(); } catch(e){}
+    currentUser = null;
+    try { localStorage.removeItem('wann_session'); } catch(e){}
+    render();
+}
+function checkMaintenance() {
+    var overlay = document.getElementById('maintenanceOverlay'); if (!overlay) return;
+    if (!currentUser) { overlay.classList.add('hidden'); overlay.innerHTML = ''; return; }
+    if (!maintenanceData || maintenanceData.active !== true) { overlay.classList.add('hidden'); overlay.innerHTML = ''; return; }
+    if (currentUser.role === 'developer') { overlay.classList.add('hidden'); overlay.innerHTML = ''; return; }
+    var fotoHtml = safeUrl(maintenanceData.foto) ? '<img src="' + escHtml(safeUrl(maintenanceData.foto)) + '" style="max-width:100%;height:auto;border-radius:20px;margin-bottom:1rem;border:2px solid #5ad47a;box-shadow:0 0 30px rgba(90,212,122,.4)">' : '';
+    var nama = escHtml((maintenanceData.nama || 'Admin').toUpperCase());
+    overlay.innerHTML = fotoHtml +
+        '<div class="maintenance-text">WEBSITE INI SEDANG MAINTENANCE KARNA ' + nama + ' SEDANG UPDATE ATAU ADA KENDALA</div>' +
+        '<a href="' + escHtml(safeUrl(maintenanceData.link) || '#') + '" target="_blank" rel="noopener" class="btn-danger-triangle"><i class="fas fa-exclamation-triangle"></i> CHAT ' + nama + '</a>' +
+        '<button class="logout-btn" id="maintenanceLogoutBtn" style="margin-top:20px;"><i class="fas fa-sign-out-alt"></i> LOGOUT</button>';
+    overlay.classList.remove('hidden');
+    setTimeout(function(){ var b = document.getElementById('maintenanceLogoutBtn'); if (b) b.onclick = doLogout; }, 50);
+}
+
+// ============ AUTH ============
+function renderAuth() {
+    var c = document.getElementById('authContainer'); if (!c) return;
+    c.classList.remove('hidden');
+    c.innerHTML = '<div class="form-container">' +
+        '<h1 class="neon-text" style="text-align:center;font-size:1.8rem;"><i class="fas fa-store"></i> WannShop</h1>' +
+        '<p style="text-align:center;opacity:.7;">Wann Coin Market</p>' +
+        '<div style="display:flex;gap:.8rem;margin:1rem 0;">' +
+        '<button class="btn-primary" id="showLoginBtn" style="background:rgba(180,180,190,.1);color:#d6d6dc;"><i class="fas fa-sign-in-alt"></i> LOGIN</button>' +
+        '<button class="btn-primary" id="showRegisterBtn" style="background:rgba(180,180,190,.1);color:#d6d6dc;"><i class="fas fa-user-plus"></i> DAFTAR</button>' +
+        '</div><div id="authForm"></div>' +
+        '<div class="checkbox-container"><input type="checkbox" id="rememberCheckbox"><label for="rememberCheckbox" style="font-size:.85rem;"><i class="fas fa-memory"></i> Ingat saya</label></div>' +
+        '</div>';
+    document.getElementById('showLoginBtn').onclick = showLoginForm;
+    document.getElementById('showRegisterBtn').onclick = showRegisterForm;
+    showLoginForm();
+    document.getElementById('mainApp').classList.add('hidden');
+    document.getElementById('bottomNavWrapper').classList.add('hidden');
+    document.getElementById('chatFab').classList.add('hidden');
+    document.getElementById('csFab').classList.add('hidden');
+    document.getElementById('csLabel').classList.add('hidden');
+}
+function showLoginForm() {
+    var f = document.getElementById('authForm'); if (!f) return;
+    f.innerHTML = 
+        '<div class="form-group"><input type="email" id="loginEmail" class="neon-input" placeholder="Email"></div>' +
+        '<div class="form-group"><div class="password-wrapper"><input type="password" id="loginPassword" class="neon-input" placeholder="Password"><button type="button" class="password-toggle" data-target="loginPassword"><i class="fas fa-eye"></i></button></div></div>' +
+        '<div class="forgot-link" id="forgotLink">Lupa password?</div>' +
+        '<button class="btn-primary" id="doLoginBtn" style="margin-top:12px;"><i class="fas fa-sign-in-alt"></i> LOGIN</button>' +
+        '<div class="divider">ATAU</div>' +
+        '<button type="button" class="btn-google" id="googleLoginBtn">' + GOOGLE_SVG + ' <span>Pilih Akun Google</span></button>';
+    bindPasswordToggles(f);
+    document.getElementById('doLoginBtn').onclick = doEmailLogin;
+    document.getElementById('googleLoginBtn').onclick = doGoogleLogin;
+    document.getElementById('forgotLink').onclick = showForgotPasswordModal;
+}
+function showRegisterForm() {
+    var f = document.getElementById('authForm'); if (!f) return;
+    f.innerHTML = 
+        '<div class="form-group"><label><i class="fas fa-camera"></i> Foto Profil</label><input type="file" id="regAvatar" accept="image/*" class="neon-input"></div>' +
+        '<div class="form-group"><input type="email" id="regEmail" class="neon-input" placeholder="Email (@gmail.com)"></div>' +
+        '<div class="form-group"><input type="text" id="regUsername" class="neon-input" placeholder="Username"></div>' +
+        '<div class="form-group"><div class="password-wrapper"><input type="password" id="regPassword" class="neon-input" placeholder="Password"><button type="button" class="password-toggle" data-target="regPassword"><i class="fas fa-eye"></i></button></div></div>' +
+        '<div class="form-group"><div class="password-wrapper"><input type="password" id="regConfirm" class="neon-input" placeholder="Konfirmasi Password"><button type="button" class="password-toggle" data-target="regConfirm"><i class="fas fa-eye"></i></button></div></div>' +
+        '<button class="btn-primary" id="doRegisterBtn"><i class="fas fa-user-plus"></i> DAFTAR</button>' +
+        '<div class="divider">ATAU</div>' +
+        '<button type="button" class="btn-google" id="googleRegisterBtn">' + GOOGLE_SVG + ' <span>Daftar dengan Google</span></button>';
+    bindPasswordToggles(f);
+    document.getElementById('doRegisterBtn').onclick = doEmailRegister;
+    document.getElementById('googleRegisterBtn').onclick = doGoogleLogin;
+}
+async function doEmailLogin() {
+    var email = document.getElementById('loginEmail').value.trim();
+    var password = document.getElementById('loginPassword').value.trim();
+    var wantRemember = document.getElementById('rememberCheckbox') ? document.getElementById('rememberCheckbox').checked : false;
+    if (!email || !password) return showPopup('<i class="fas fa-times-circle"></i> Email/password kosong', 'error');
+    var loaded = await awaitUsers();
+    var u = appData.users.find(function(x){ return x && x.email === email && x.password === password; });
+    if (!u && database) {
+        // Data user belum termuat: ambil langsung dari database berdasarkan email
+        try {
+            var qs = await database.ref('users').orderByChild('email').equalTo(email).once('value');
+            u = Object.values(qs.val() || {}).find(function(x){ return x && x.password === password; }) || null;
+        } catch(e) { u = null; }
+    }
+    if (!u) u = await syncPasswordFromFirebase(email, password);
+    if (!u && !loaded) return showPopup('<i class="fas fa-times-circle"></i> Data belum termuat, cek koneksi internet dan aturan database', 'error');
+    if (!u) return showPopup('<i class="fas fa-times-circle"></i> Email atau password salah', 'error');
+    if (u.isBanned) return showPopup('<i class="fas fa-ban"></i> User dibanned!', 'error');
+    currentUser = u; rememberMe = wantRemember; saveSession();
+    showPopup('<i class="fas fa-hand-peace"></i> Halo ' + escHtml(u.username) + '!', 'success');
+    setTimeout(render, 500);
+}
+async function doEmailRegister() {
+    var file = document.getElementById('regAvatar').files[0];
+    var email = document.getElementById('regEmail').value.trim();
+    var username = document.getElementById('regUsername').value.trim();
+    var password = document.getElementById('regPassword').value.trim();
+    var confirm = document.getElementById('regConfirm').value.trim();
+    if (!email || !username || !password) return showPopup('<i class="fas fa-exclamation-triangle"></i> Semua field wajib diisi', 'error');
+    if (password !== confirm) return showPopup('<i class="fas fa-times-circle"></i> Password tidak sama', 'error');
+    if (!email.endsWith('@gmail.com')) return showPopup('<i class="fas fa-envelope"></i> Wajib email @gmail.com', 'error');
+    if (!(await awaitUsers())) return showPopup('<i class="fas fa-times-circle"></i> Data belum termuat, cek koneksi internet dan aturan database', 'error');
+    if (appData.users.find(function(u){ return u && String(u.username || '').toLowerCase() === username.toLowerCase(); })) return showPopup('<i class="fas fa-user-times"></i> Username sudah dipakai', 'error');
+    if (appData.users.find(function(u){ return u && String(u.email || '').toLowerCase() === email.toLowerCase(); })) return showPopup('<i class="fas fa-envelope"></i> Email sudah dipakai', 'error');
+    var doSave = async function(av) {
+        if (auth) { try { auth.createUserWithEmailAndPassword(email, password).catch(function(){}); } catch(e){} }
+        var nu = { id: Date.now().toString(), email: email, username: username, password: password, role: 'user', avatar: av || '', coins: 0, isBanned: false, hasPassword: true, provider: 'email' };
+        appData.users.push(nu);
+        var ok = await fbSaveUser(nu);
+        if (!ok) {
+            appData.users = appData.users.filter(function(x){ return x !== nu; });
+            return showPopup('<i class="fas fa-times-circle"></i> Gagal menyimpan akun ke database (cek aturan database)', 'error');
+        }
+        showPopup('<i class="fas fa-check-circle"></i> Daftar berhasil, silakan login', 'success');
+        setTimeout(showLoginForm, 500);
+    };
+    if (file) { shrinkImage(file, 256).then(doSave).catch(function(e){ showPopup('<i class="fas fa-times-circle"></i> Foto gagal diproses: ' + escHtml(e.message), 'error'); }); } else doSave('');
+}
+async function doGoogleLogin(ev) {
+    var btn = (ev && ev.currentTarget) || document.getElementById('googleLoginBtn') || document.getElementById('googleRegisterBtn');
+    var originalHtml = btn ? btn.innerHTML : null;
+    if (btn) { btn.disabled = true; btn.innerHTML = GOOGLE_SVG + ' <span>Membuka...</span>'; }
+    try {
+        if (location.protocol === 'file:') return showPopup('<i class="fas fa-info-circle"></i> Login Google butuh http:// atau https://', 'error');
+        if (!auth) throw new Error('Auth tidak tersedia');
+        var provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        var result;
+        if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) { await auth.signInWithRedirect(provider); return; }
+        try { result = await auth.signInWithPopup(provider); }
+        catch(pe) {
+            if (pe && (pe.code === 'auth/popup-blocked' || pe.code === 'auth/operation-not-supported-in-this-environment')) {
+                await auth.signInWithRedirect(provider); return;
+            }
+            throw pe;
+        }
+        await handleGoogleUser(result.user);
+    } catch(e) {
+        var map = {
+            'auth/popup-closed-by-user': 'Login dibatalkan',
+            'auth/popup-blocked': 'Popup diblokir',
+            'auth/network-request-failed': 'Koneksi bermasalah',
+            'auth/unauthorized-domain': 'Domain belum diizinkan',
+            'auth/operation-not-allowed': 'Google Auth belum aktif'
+        };
+        var msg = map[e.code];
+        if (e.code === 'auth/cancelled-popup-request') return;
+        if (msg === undefined) msg = 'Gagal: ' + (e.message || e.code || 'unknown');
+        showPopup('<i class="fas fa-times-circle"></i> ' + msg, 'error');
+    } finally { if (btn) { btn.disabled = false; btn.innerHTML = originalHtml; } }
+}
+async function handleGoogleUser(guser) {
+    if (!(await awaitUsers())) return showPopup('<i class="fas fa-times-circle"></i> Data belum termuat, coba lagi', 'error');
+    var email = guser.email; var gname = email.split('@')[0]; var photo = guser.photoURL || '';
+    var existing = appData.users.find(function(u){ return u && String(u.email || '').toLowerCase() === email.toLowerCase(); });
+    if (existing) {
+        if (existing.isBanned) { await auth.signOut(); return showPopup('<i class="fas fa-ban"></i> User dibanned!', 'error'); }
+        currentUser = existing;
+        if (!existing.avatar && photo) { existing.avatar = photo; await fbSaveUser(existing); }
+        rememberMe = true; saveSession();
+        showPopup('<i class="fas fa-hand-peace"></i> Halo ' + escHtml(existing.username) + '!', 'success');
+        setTimeout(render, 500);
+    } else {
+        var nu = { id: guser.uid || Date.now().toString(), email: email, username: gname, password: '', role: 'user', avatar: photo, coins: 0, isBanned: false, hasPassword: false, provider: 'google' };
+        appData.users.push(nu);
+        var ok = await fbSaveUser(nu); if (!ok) return;
+        currentUser = nu; rememberMe = true; saveSession();
+        showPopup('<i class="fas fa-check-circle"></i> Berhasil daftar dengan Google!', 'success');
+        setTimeout(render, 500);
+    }
+}
+
+// ============ LUPA PASSWORD (LINK RESET FIREBASE) ============
+function closeForgotModal() { var m = document.getElementById('forgotModal'); if (m) m.remove(); }
+function ensureForgotModal() {
+    var m = document.getElementById('forgotModal');
+    if (!m) {
+        m = document.createElement('div');
+        m.className = 'modal-overlay';
+        m.id = 'forgotModal';
+        m.innerHTML = '<div class="modal-content" id="forgotContent"></div>';
+        document.body.appendChild(m);
+    }
+    return document.getElementById('forgotContent');
+}
+function showForgotPasswordModal() {
+    ensureForgotModal();
+    renderForgotStepEmail();
+}
+function renderForgotStepEmail() {
+    var c = document.getElementById('forgotContent'); if (!c) return;
+    c.innerHTML = '<h3 style="margin-bottom:10px;"><i class="fas fa-key"></i> Lupa Password</h3>' +
+        '<p style="font-size:.85rem;opacity:.8;margin-bottom:10px;">Masukkan email terdaftar, kami akan mengirim link untuk membuat password baru.</p>' +
+        '<div class="form-group"><input type="email" id="forgotEmail" class="neon-input" placeholder="Email terdaftar"></div>' +
+        '<button class="btn-primary" id="sendResetBtn"><i class="fas fa-paper-plane"></i> Kirim Link Reset</button>' +
+        '<button class="btn-primary" id="closeForgotBtn" style="background:#3a3a40;margin-top:8px;"><i class="fas fa-times"></i> Batal</button>';
+    document.getElementById('sendResetBtn').onclick = sendResetLink;
+    document.getElementById('closeForgotBtn').onclick = closeForgotModal;
+}
+async function sendResetLink() {
+    var btn = document.getElementById('sendResetBtn');
+    var email = document.getElementById('forgotEmail').value.trim();
+    if (!email) return showPopup('<i class="fas fa-exclamation-triangle"></i> Masukkan email!', 'error');
+    if (!(await awaitUsers())) return showPopup('<i class="fas fa-times-circle"></i> Gagal memuat data, coba lagi', 'error');
+    var u = appData.users.find(function(x){ return x && x.email && x.email.toLowerCase() === email.toLowerCase(); });
+    if (!u) return showPopup('<i class="fas fa-times-circle"></i> Email tidak terdaftar', 'error');
+    if (!auth) return showPopup('<i class="fas fa-times-circle"></i> Auth tidak tersedia', 'error');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengirim...'; }
+    try {
+        await auth.sendPasswordResetEmail(email, { url: location.origin + location.pathname });
+        showPopup('<i class="fas fa-check-circle"></i> LINK RESET SUDAH DIKIRIM KE EMAIL', 'success');
+        renderForgotStepSent(email);
+    } catch(e) {
+        showPopup('<i class="fas fa-times-circle"></i> GAGAL MENGIRIM LINK RESET: ' + (e.message || e.code || 'unknown'), 'error');
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> Kirim Link Reset'; }
+    }
+}
+function renderForgotStepSent(email) {
+    var c = ensureForgotModal(); if (!c) return;
+    c.innerHTML = '<div style="text-align:center;padding:1rem 0;">' +
+        '<i class="fas fa-envelope-open-text" style="font-size:2.5rem;color:#8ad89e;"></i>' +
+        '<h3 style="margin:12px 0;color:#8ad89e;">LINK RESET SUDAH DIKIRIM KE EMAIL</h3>' +
+        '<p style="font-size:.85rem;opacity:.8;">' + escHtml(email) + '</p>' +
+        '<p style="font-size:.8rem;opacity:.6;margin-top:8px;">Buka email, klik link reset, lalu buat password baru.</p></div>' +
+        '<button class="btn-primary" id="doneForgotBtn" style="margin-top:12px;">Tutup</button>';
+    document.getElementById('doneForgotBtn').onclick = closeForgotModal;
+}
+
+// Dibuka saat user mengklik link reset (URL berisi mode=resetPassword&oobCode=...)
+function handleResetLinkFromUrl() {
+    var params = new URLSearchParams(location.search);
+    var oobCode = params.get('oobCode');
+    if (params.get('mode') !== 'resetPassword' || !oobCode || !auth) return;
+    auth.verifyPasswordResetCode(oobCode).then(function(email){
+        var c = ensureForgotModal(); if (!c) return;
+        c.innerHTML = '<h3 style="margin-bottom:10px;"><i class="fas fa-lock"></i> Password Baru</h3>' +
+            '<p style="font-size:.85rem;opacity:.8;margin-bottom:10px;">Masukkan password baru untuk akun <b>' + escHtml(email) + '</b></p>' +
+            '<div class="form-group"><div class="password-wrapper"><input type="password" id="newPassF" class="neon-input" placeholder="Password baru"><button type="button" class="password-toggle" data-target="newPassF"><i class="fas fa-eye"></i></button></div></div>' +
+            '<div class="form-group"><div class="password-wrapper"><input type="password" id="confPassF" class="neon-input" placeholder="Konfirmasi password"><button type="button" class="password-toggle" data-target="confPassF"><i class="fas fa-eye"></i></button></div></div>' +
+            '<button class="btn-primary" id="savePassF"><i class="fas fa-save"></i> Ubah Password</button>' +
+            '<button class="btn-primary" id="cancelPassF" style="background:#3a3a40;margin-top:8px;"><i class="fas fa-times"></i> Batal</button>';
+        bindPasswordToggles(c);
+        document.getElementById('savePassF').onclick = function(){ saveNewPasswordFromReset(email, oobCode); };
+        document.getElementById('cancelPassF').onclick = function(){ closeForgotModal(); history.replaceState(null, '', location.pathname); };
+    }).catch(function(){
+        showPopup('<i class="fas fa-times-circle"></i> Link reset tidak valid atau sudah kedaluwarsa', 'error');
+    });
+}
+async function saveNewPasswordFromReset(email, oobCode) {
+    var np = document.getElementById('newPassF').value.trim();
+    var cp = document.getElementById('confPassF').value.trim();
+    if (!np || np.length < 6) return showPopup('<i class="fas fa-exclamation-triangle"></i> Password minimal 6 karakter', 'error');
+    if (np !== cp) return showPopup('<i class="fas fa-times-circle"></i> Password tidak sama', 'error');
+    var btn = document.getElementById('savePassF');
+    if (btn) btn.disabled = true;
+    if (!(await awaitUsers())) { if (btn) btn.disabled = false; return showPopup('<i class="fas fa-times-circle"></i> Gagal memuat database, coba lagi', 'error'); }
+    try {
+        await auth.confirmPasswordReset(oobCode, np);
+    } catch(e) {
+        if (btn) btn.disabled = false;
+        return showPopup('<i class="fas fa-times-circle"></i> Gagal ubah password: ' + (e.message || e.code || 'unknown') + '. Minta link reset baru.', 'error');
+    }
+    // Simpan password baru ke database Firebase agar bisa dipakai login
+    var u = appData.users.find(function(x){ return x && x.email && x.email.toLowerCase() === email.toLowerCase(); });
+    if (u) {
+        u.password = np; u.hasPassword = true;
+        var ok = await fbSaveUser(u);
+        if (!ok) { if (btn) btn.disabled = false; return showPopup('<i class="fas fa-times-circle"></i> Password berubah, tapi gagal disimpan ke database. Coba login dengan password baru.', 'error'); }
+    }
+    history.replaceState(null, '', location.pathname);
+    closeForgotModal();
+    showPopup('<i class="fas fa-check-circle"></i> Password berhasil diubah! Silakan login', 'success');
+    render();
+}
+// Dipakai saat login gagal cocok di database (mis. password baru dibuat lewat halaman Firebase):
+// jika login Firebase berhasil, password di database disamakan.
+async function syncPasswordFromFirebase(email, password) {
+    if (!auth) return null;
+    var u = appData.users.find(function(x){ return x && x.email && x.email.toLowerCase() === email.toLowerCase(); });
+    if (!u) return null;
+    // Jika akun sudah punya password di database, database adalah sumber kebenaran.
+    // Password lama di Firebase Auth tidak boleh dipakai lagi (setelah reset / ubah password).
+    if (u.hasPassword && u.password) return null;
+    try { await auth.signInWithEmailAndPassword(email, password); } catch(e) { return null; }
+    u.password = password; u.hasPassword = true;
+    await fbSaveUser(u);
+    return u;
+}
+
+// ============ RENDER MAIN ============
+function render() {
+    try {
+        listenMyHistory();
+        document.getElementById('loadingScreen').classList.add('hide');
+        if (!currentUser) renderAuth(); else renderMain();
+        checkMaintenance();
+        if (currentUser) resumeQris();
+    } catch(e) {
+        try { renderAuth(); } catch(e2) { document.getElementById('errorDetail').textContent = e.message + "\n" + e.stack; document.getElementById('errorScreen').classList.add('show'); }
+    }
+}
+// Render ulang yang ditunda & digabung. Dipakai oleh listener database supaya halaman tidak
+// digambar ulang puluhan kali, dan tidak dirender saat user sedang mengetik di form.
+var _renderTimer = null;
+function renderSoon(delay) {
+    if (_renderTimer) return;
+    _renderTimer = setTimeout(function(){
+        _renderTimer = null;
+        var ae = document.activeElement, mc = document.getElementById('mainContent');
+        if (ae && mc && mc.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return renderSoon(1500);
+        render();
+    }, delay || 120);
+}
+function makeBadge(count) { if (!count || count <= 0) return ''; return '<span class="notification-badge">' + (count > 99 ? '99+' : count) + '</span>'; }
+function renderMain() {
+    var authEl = document.getElementById('authContainer');
+    var main = document.getElementById('mainApp');
+    var nav = document.getElementById('bottomNavWrapper');
+    var fab = document.getElementById('chatFab');
+    var cs = document.getElementById('csFab');
+    var csl = document.getElementById('csLabel');
+    var _cp = document.getElementById('chatPanel');
+    var chatOpen = !!_cp && !_cp.classList.contains('hidden');
+    if (authEl) authEl.classList.add('hidden');
+    if (main && !chatOpen) main.classList.remove('hidden');
+    if (nav && !chatOpen) nav.classList.remove('hidden');
+    if (fab) { if (!chatOpen) fab.classList.remove('hidden'); fab.onclick = openChatPanel; }
+    if (cs) { if (!chatOpen) cs.classList.remove('hidden'); cs.onclick = function(){ window.open('https://wa.me/6285134733477','_blank'); }; }
+    if (csl && !chatOpen) csl.classList.remove('hidden');
+
+    var items = [
+        {id:'beranda',icon:'<i class="fas fa-home"></i>',label:'Beranda'},
+        {id:'produk',icon:'<i class="fas fa-box"></i>',label:'Produk'},
+        {id:'history',icon:'<i class="fas fa-history"></i>',label:'History'},
+        {id:'publichistory',icon:'<i class="fas fa-globe"></i>',label:'Publik'},
+        {id:'profil',icon:'<i class="fas fa-user-circle"></i>',label:'Profil'},
+        {id:'coin',icon:'<i class="fas fa-coins"></i>',label:'Coin'},
+        {id:'info',icon:'<i class="fas fa-info-circle"></i>',label:'INFO'}
+    ];
+    if (isAdmin()) items.push({id:'admin',icon:'<i class="fas fa-tachometer-alt"></i>',label:'CONTROL'});
+
+    if (nav) {
+        nav.innerHTML = '<div class="bottom-nav">' + items.map(function(it){
+            var a = currentMenu === it.id ? 'active' : '';
+            return '<button class="nav-item ' + a + '" data-menu="' + it.id + '"><span>' + it.icon + '</span><span>' + it.label + '</span>' + makeBadge(notificationCounts[it.id]) + '</button>';
+        }).join('') + '</div>';
+        document.querySelectorAll('.nav-item').forEach(function(btn){
+            btn.onclick = function() {
+                var menuId = btn.dataset.menu;
+                if (notificationCounts[menuId]) notificationCounts[menuId] = 0;
+                switchMenu(menuId);
+            };
+        });
+    }
+    if (fab) {
+        var chatTotal = 0;
+        appData.messages.forEach(function(m){ if (m.to === currentUser.id && m.from !== currentUser.id && !m.read) chatTotal++; });
+        fab.innerHTML = '<i class="fas fa-comment"></i>' + makeBadge(chatTotal + (chatNotificationCounts.global || 0));
+    }
+    var role = '';
+    if (currentUser.role === 'developer') role = '<span class="developer-badge"><i class="fas fa-code"></i> DEV</span>';
+    else if (currentUser.role === 'admin') role = '<span class="developer-badge" style="background:#3a3a40;"><i class="fas fa-crown"></i> ADMIN</span>';
+    if (main) {
+        main.innerHTML = '<div class="app-header"><h2 class="neon-text"><i class="fas fa-store"></i> WannShop ' + role + '</h2>' +
+            '<div class="header-buttons"><div class="sync-status"><span class="sync-dot"></span> <i class="fas fa-fire"></i> ' + (isFirebaseConnected?'Online':'Offline') + '</div>' +
+            '<button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> LOGOUT</button></div></div><div id="mainContent"></div>';
+        document.getElementById('logoutBtn').onclick = doLogout;
+    }
+    renderContent();
+}
+
+function switchMenu(newMenu) {
+    var order = ['beranda','produk','history','publichistory','profil','coin','info','admin'];
+    var oldIdx = order.indexOf(currentMenu);
+    var newIdx = order.indexOf(newMenu);
+    currentMenu = newMenu;
+    var c = document.getElementById('mainContent'); if (!c) return;
+    c.style.transition = 'transform .35s ease, opacity .35s ease';
+    c.style.transform = newIdx > oldIdx ? 'translateX(-40px)' : 'translateX(40px)';
+    c.style.opacity = '0';
+    setTimeout(function(){
+        renderMain();
+        c = document.getElementById('mainContent');
+        if (c) {
+            c.style.transition = 'none';
+            c.style.transform = newIdx > oldIdx ? 'translateX(40px)' : 'translateX(-40px)';
+            c.style.opacity = '0';
+            setTimeout(function(){
+                c.style.transition = 'transform .35s ease, opacity .35s ease';
+                c.style.transform = 'translateX(0)';
+                c.style.opacity = '1';
+            }, 20);
+        }
+    }, 250);
+}
+
+function renderContent() {
+    var c = document.getElementById('mainContent'); if (!c) return;
+    try {
+        if (currentMenu === 'beranda') c.innerHTML = viewBeranda();
+        else if (currentMenu === 'produk') c.innerHTML = viewProduk();
+        else if (currentMenu === 'history') c.innerHTML = viewHistory();
+        else if (currentMenu === 'publichistory') c.innerHTML = viewPublicHistory();
+        else if (currentMenu === 'profil') c.innerHTML = viewProfil();
+        else if (currentMenu === 'coin') c.innerHTML = viewCoin();
+        else if (currentMenu === 'admin') c.innerHTML = viewAdmin();
+        else if (currentMenu === 'info') c.innerHTML = viewInfo();
+        else c.innerHTML = '<div style="padding:2rem;text-align:center;">Halaman tidak ditemukan</div>';
+        if (currentMenu === 'info') renderInfoMessages();
+        initTextareas();
+        bindContentEvents();
+    } catch(e) { c.innerHTML = '<div style="padding:2rem;text-align:center;color:#ff9caa;">Error: ' + e.message + '</div>'; }
+}
+
+function viewBeranda() {
+    var products = appData.products.filter(function(p){ return p && p.stok > 0; });
+    var infos = appData.infoMessages.slice().reverse().slice(0, 3);
+    var infoHtml = infos.length ? '<div style="margin-bottom:1rem;"><h3><i class="fas fa-bullhorn"></i> Info Terbaru</h3>' +
+        infos.map(function(m){ return '<div class="history-item" style="border-left-color:#7a7a82;"><p style="font-size:.8rem;"><strong>' + escHtml(m.title) + '</strong></p></div>'; }).join('') + '</div>' : '';
+    return '<div style="padding:1rem;"><div class="welcome-banner"><h2 class="neon-text"><i class="fas fa-shopping-cart"></i> SELAMAT BERBELANJA</h2><p>Wann Coin Market</p></div>' + infoHtml +
+        '<h3><i class="fas fa-fire"></i> Produk Terbaru</h3><div class="products-grid">' + productCards(products) + '</div></div>';
+}
+function viewProduk() {
+    var products = appData.products.filter(function(p){ return p && p.stok > 0; });
+    return '<div style="padding:1rem;"><h2 class="neon-text"><i class="fas fa-box"></i> PRODUK</h2><div class="products-grid">' + productCards(products) + '</div></div>';
+}
+function productCards(products) {
+    if (!products.length) return '<p style="text-align:center;grid-column:1/-1;"><i class="fas fa-box-open"></i> Tidak Ada Produk</p>';
+    return products.map(function(p){
+        return '<div class="product-card"><img src="' + safeImg(p.foto) + '" onerror="this.onerror=null;this.src=PLACEHOLDER_IMG">' +
+            '<h4><i class="fas fa-hashtag"></i> ' + escHtml(p.nomor||'-') + ' | ' + escHtml(p.nama) + '</h4>' +
+            '<p><i class="fas fa-coins"></i> ' + escHtml(p.hargaCoin) + ' Coin</p>' +
+            '<p><i class="fas fa-boxes"></i> Stok: ' + escHtml(p.stok) + '</p>' +
+            '<button class="btn-primary buy-btn" data-id="' + escHtml(p.id) + '" style="margin-top:10px;"><i class="fas fa-cart-plus"></i> Beli</button></div>';
+    }).join('');
+}
+function viewHistory() {
+    var h = getHistory();
+    if (!h.length) return '<div style="padding:2rem;"><p><i class="fas fa-folder-open"></i> Belum ada history</p></div>';
+    return '<div style="padding:1rem;"><h2 class="neon-text"><i class="fas fa-history"></i> HISTORY</h2>' +
+        h.slice().reverse().map(function(it){
+            var idx = h.indexOf(it);
+            return '<div class="history-item"><h3><i class="fas fa-hashtag"></i> ' + escHtml(it.productNomor||'-') + ' | ' + escHtml(it.productName) + '</h3>' +
+                '<p><i class="fas fa-coins"></i> ' + it.price + ' Coin</p><p><i class="fas fa-calendar-alt"></i> ' + fmtDate(it.at) + '</p>' +
+                (it.review ? '<p class="review-text"><i class="fas fa-star"></i> ' + it.rating + '/5 - ' + escHtml(it.review) + '</p>' : '') +
+                '<button class="download-btn dl-struk" data-idx="' + idx + '"><i class="fas fa-download"></i> Struk</button>' +
+                ((it.tipe === 'file' && it.fileUrl) ? ' <button class="download-btn dl-file" data-idx="' + idx + '"><i class="fas fa-file-download"></i> File</button>' : '') +
+                (!it.review ? '<button class="btn-primary review-btn" data-idx="' + idx + '" style="margin-top:8px;"><i class="fas fa-star"></i> Ulasan</button>' : '') + '</div>';
+        }).join('') + '</div>';
+}
+function viewPublicHistory() {
+    var pub = appData.publicHistory.slice().sort(function(a, b){ return String(b.at || '').localeCompare(String(a.at || '')); });
+    if (!pub.length) return '<div style="padding:2rem;"><p><i class="fas fa-globe"></i> Belum ada aktivitas</p></div>';
+    return '<div style="padding:1rem;"><h2 class="neon-text"><i class="fas fa-globe"></i> HISTORY PUBLIK</h2>' +
+        pub.map(function(it){
+            var rev = it.review ? '<p class="review-text"><i class="fas fa-star"></i> ' + it.rating + '/5 - ' + escHtml(it.review) + '</p>' : '<p>Tidak ada ulasan</p>';
+            return '<div class="public-history-item"><p><strong>' + escHtml(it.username||'-') + '</strong> membeli <strong>' + escHtml(it.productName||'-') + '</strong></p>' +
+                '<p><i class="fas fa-calendar-alt"></i> ' + fmtDate(it.at || it.date) + '</p>' + rev + '</div>';
+        }).join('') + '</div>';
+}
+function viewProfil() {
+    if (!currentUser) return '';
+    var av = currentUser.avatar ? '<img src="' + safeImg(currentUser.avatar) + '" class="profile-avatar" id="profileAvatar">' : '<div class="profile-avatar" id="profileAvatar" style="background:linear-gradient(135deg,#3a3a40,#1e1e22);font-size:40px;"><i class="fas fa-user"></i></div>';
+    var isGoogleUser = currentUser.provider === 'google' && !currentUser.hasPassword;
+    var passwordActionCard = isGoogleUser ? '<div class="action-card" id="addPassBtn"><span style="font-size:30px;"><i class="fas fa-key"></i></span><h3>Tambah Password</h3></div>' : '<div class="action-card" id="ubahPassBtn"><span style="font-size:30px;"><i class="fas fa-lock"></i></span><h3>Ubah Password</h3></div>';
+    return '<div class="profile-header"><div class="avatar-wrap">' + av + '<span class="avatar-cam"><i class="fas fa-camera"></i></span></div>' +
+        '<h2>' + escHtml(currentUser.username) + '</h2>' +
+        '<p><i class="fas fa-envelope"></i> ' + escHtml(currentUser.email) + '</p>' +
+        '<p><i class="fas fa-coins"></i> Coin: ' + currentUser.coins + '</p>' +
+        '<p><i class="fas fa-user-tag"></i> Role: ' + currentUser.role + '</p>' +
+        '<button class="change-photo-btn" id="changePhotoBtn"><i class="fas fa-camera"></i> Ganti Foto</button></div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;padding:1rem;">' +
+        '<div class="action-card" id="ubahUserBtn"><span style="font-size:30px;"><i class="fas fa-user-edit"></i></span><h3>Ubah Username</h3></div>' +
+        passwordActionCard +
+        '<div class="action-card" id="topUpBtn"><span style="font-size:30px;"><i class="fas fa-coins"></i></span><h3>Top Up Coin</h3></div></div>';
+}
+function viewInfo() { if (notificationCounts.info) notificationCounts.info = 0; return '<div style="padding:1rem;"><h2 class="neon-text"><i class="fas fa-info-circle"></i> INFORMASI</h2><div id="infoMessagesContainer"></div></div>'; }
+function renderInfoMessages() {
+    var c = document.getElementById('infoMessagesContainer'); if (!c) return;
+    var arr = appData.infoMessages.slice().reverse();
+    if (!arr.length) { c.innerHTML = '<p style="text-align:center;padding:1rem;"><i class="fas fa-info-circle"></i> Belum ada informasi</p>'; return; }
+    c.innerHTML = arr.map(function(m){
+        var hapusBtn = isDev() ? '<button class="btn-hapus-info" data-id="' + m.id + '" style="background:rgba(255,92,114,.12);border:1px solid #ff5c72;color:#ff9caa;padding:6px 14px;border-radius:20px;cursor:pointer;font-size:11px;margin-top:10px;width:100%;font-weight:600;"><i class="fas fa-trash"></i> Hapus</button>' : '';
+        return '<div class="history-item"><p><strong>DEVELOPER</strong> <span style="font-size:11px;opacity:.6;">' + new Date(m.timestamp).toLocaleString() + '</span></p>' +
+            '<p><strong>' + escHtml(m.title) + '</strong></p>' +
+            '<p style="white-space:pre-wrap;word-wrap:break-word;">' + linkify(m.message) + '</p>' + hapusBtn + '</div>';
+    }).join('');
+}
+function viewAdmin() {
+    if (!isAdmin()) return '<p style="padding:2rem;"><i class="fas fa-ban"></i> Akses ditolak</p>';
+    var users = appData.users, products = appData.products, pays = appData.paymentMethods;
+    var txs = appData.transactions.filter(function(t){ return t && (t.status==='pending'||t.status==='pending_manual'); });
+    var isMaintenanceActive = maintenanceData && maintenanceData.active === true;
+    var h = '<div class="admin-section"><h2 class="neon-text"><i class="fas fa-tachometer-alt"></i> CONTROL</h2>';
+    h += '<div class="admin-card"><h3><i class="fas fa-tools"></i> MAINTENANCE</h3>' +
+        (isMaintenanceActive ? '<button class="btn-primary" id="releaseMaintenanceBtn"><i class="fas fa-check"></i> LEPAS MAINTENANCE</button>' : '<button class="btn-primary" id="startMaintenanceBtn"><i class="fas fa-tools"></i> MAINTENANCE</button>') + '</div>';
+    if (isDev()) {
+        h += '<div class="admin-card"><h3><i class="fas fa-users"></i> USER</h3>' +
+            users.map(function(u){
+                var btnLabel = u.isBanned ? '<i class="fas fa-unlock"></i> Unban' : '<i class="fas fa-ban"></i> Ban';
+                var btnClass = u.isBanned ? 'unban-user-btn' : 'ban-user-btn';
+                return '<div class="user-item"><p><strong>' + escHtml(u.username) + '</strong> (' + escHtml(u.email) + ')</p>' +
+                    '<p>Coin: ' + u.coins + ' | ' + (u.isBanned?'BANNED':'ACTIVE') + ' | ' + u.role + '</p>' +
+                    '<div class="button-group"><button class="add-coin-btn btn-small" data-id="' + u.id + '"><i class="fas fa-plus-circle"></i> Coin</button>' +
+                    '<button class="' + btnClass + ' btn-small" data-id="' + u.id + '">' + btnLabel + '</button>' +
+                    '<button class="delete-user-btn btn-small" data-id="' + u.id + '"><i class="fas fa-trash"></i> Hapus</button></div></div>';
+            }).join('') + '</div>';
+    }
+    h += '<div class="admin-card"><h3><i class="fas fa-key"></i> UBAH PASSWORD USER</h3><button class="btn-primary" id="ubahPwBtn"><i class="fas fa-key"></i> ubah pw</button></div>';
+    h += '<div class="admin-card"><h3><i class="fas fa-boxes"></i> PRODUK</h3>' +
+        '<button class="btn-primary" id="addProductBtn"><i class="fas fa-plus"></i> Tambah Produk</button><div>' +
+        products.map(function(p){
+            return '<div class="user-item"><p>' + escHtml(p.nomor||'-') + ' | ' + escHtml(p.nama) + ' - ' + escHtml(p.hargaCoin) + ' Coin - Stok: ' + escHtml(p.stok) + '</p>' +
+                '<button class="edit-product-btn btn-small" data-id="' + p.id + '"><i class="fas fa-pen"></i> Edit</button> <button class="delete-product-btn btn-small" data-id="' + p.id + '"><i class="fas fa-trash"></i> Hapus</button></div>';
+        }).join('') + '</div></div>';
+    h += '<div class="admin-card"><h3><i class="fas fa-credit-card"></i> PEMBAYARAN</h3>' +
+        '<button class="btn-primary" id="addPaymentBtn"><i class="fas fa-plus"></i> Tambah Metode</button><div>' +
+        pays.map(function(m){
+            var lbl = m.type==='qris' ? m.name : m.type==='bank' ? m.bankName+' - '+m.accountNumber : m.type==='ewallet' ? m.platform+' - '+m.number : m.contactLink;
+            var del = m.locked ? '<span style="font-size:10px;color:#7a7a82;">(locked)</span>' : '<button class="delete-payment-btn btn-small" data-id="' + m.id + '"><i class="fas fa-trash"></i> Hapus</button>';
+            return '<div class="user-item"><p>' + escHtml(lbl) + '</p>' + del + '</div>';
+        }).join('') + '</div></div>';
+    h += '<div class="admin-card"><h3><i class="fas fa-clock"></i> TRANSAKSI PENDING</h3>' +
+        (txs.length ? txs.map(function(t){
+            return '<div class="user-item"><p>' + escHtml(t.username) + ' - ' + escHtml(t.coins) + ' Coin' + (t.method ? ' via ' + escHtml(t.method) : '') + '</p>' + (safeUrl(t.proof) ? '<p><a href="' + escHtml(safeUrl(t.proof)) + '" target="_blank" rel="noopener" class="info-link">Lihat bukti TF</a></p>' : '') +
+                '<div class="button-group"><button class="approve-btn btn-small" data-id="' + t.id + '">SETUJU</button>' +
+                '<button class="reject-btn btn-small" data-id="' + t.id + '">TOLAK</button></div></div>';
+        }).join('') : '<p>Tidak ada transaksi</p>') + '</div>';
+    if (isDev()) {
+        h += '<div class="admin-card"><h3><i class="fas fa-bullhorn"></i> KIRIM INFORMASI</h3>' +
+            '<textarea id="infoTitle" class="auto-expand-textarea" placeholder="Judul" style="margin-bottom:10px;"></textarea>' +
+            '<textarea id="infoMessage" class="auto-expand-textarea" placeholder="Isi"></textarea>' +
+            '<button class="btn-primary" id="sendInfoBtn" style="margin-top:8px;">KIRIM</button></div>';
+    }
+    return h + '</div>';
+}
+function initTextareas() {
+    document.querySelectorAll('.auto-expand-textarea').forEach(function(t){
+        if (t._init) return; t._init = true;
+        var adj = function(){ t.style.height='auto'; t.style.height = Math.min(t.scrollHeight,150)+'px'; };
+        t.addEventListener('input', adj); setTimeout(adj, 10);
+    });
+}
+
+// ============ BOTTOM SHEET ============
+var _sheetCallback = null;
+function openSheet(title, items, onSelect) {
+    document.getElementById('sheetTitle').textContent = title;
+    var list = document.getElementById('sheetList');
+    list.innerHTML = items.map(function(it){
+        return '<div class="sheet-item" data-value="' + escHtml(it.value) + '">' +
+            '<div>' + escHtml(it.label) + (it.sub ? '<small>' + escHtml(it.sub) + '</small>' : '') + '</div>' +
+            '<i class="fas fa-check check"></i></div>';
+    }).join('');
+    list.querySelectorAll('.sheet-item').forEach(function(el){
+        el.onclick = function() {
+            list.querySelectorAll('.sheet-item').forEach(function(x){ x.classList.remove('selected'); });
+            el.classList.add('selected');
+            if (onSelect) onSelect(el.dataset.value);
+            closeSheet();
+        };
+    });
+    document.getElementById('sheetBackdrop').classList.add('open');
+    document.getElementById('sheet').classList.add('open');
+}
+function closeSheet() {
+    document.getElementById('sheetBackdrop').classList.remove('open');
+    document.getElementById('sheet').classList.remove('open');
+}
+
+// ============ BIND EVENTS ============
+function bindContentEvents() {
+    document.querySelectorAll('.btn-hapus-info').forEach(function(b){
+        b.onclick = async function() {
+            if (!confirm('Hapus informasi?')) return;
+            appData.infoMessages = appData.infoMessages.filter(function(m){ return m && m.id !== b.dataset.id; });
+            await fbSave('infoMessages', appData.infoMessages);
+            render();
+        };
+    });
+
+    bindTopUpPage();
+    document.querySelectorAll('.buy-btn').forEach(function(b){
+        b.onclick = async function() {
+            var prod = appData.products.find(function(p){ return p && p.id === b.dataset.id; });
+            if (!prod) return showPopup('<i class="fas fa-times-circle"></i> Produk tidak ditemukan', 'error');
+            if (prod.stok <= 0) return showPopup('<i class="fas fa-box-open"></i> Stok habis', 'error');
+            if (currentUser.coins < prod.hargaCoin) return showPopup('<i class="fas fa-coins"></i> Coin tidak cukup', 'error');
+            if (!database) return showPopup('<i class="fas fa-times-circle"></i> Database belum terhubung, coba lagi', 'error');
+            // Link / file dibuka atau diunduh SEBELUM await, agar tidak diblokir popup blocker mobile
+            var openNow = null;
+            if ((prod.tipe === 'link' || prod.tipe === 'manual') && prod.link) openNow = prod.link;
+            else if (prod.tipe === 'file' && prod.fileUrl) openNow = prod.fileUrl;
+            if (prod.tipe === 'file' && openNow) {
+                var dl = document.createElement('a'); dl.href = openNow; dl.download = prod.fileName || ''; dl.rel = 'noopener';
+                document.body.appendChild(dl); dl.click(); dl.remove();
+            } else if (openNow) window.open(openNow, '_blank');
+            var price = Number(prod.hargaCoin) || 0;
+            var tid = 'WANN' + Date.now();
+            var nowIso = new Date().toISOString();
+            b.disabled = true;
+            try {
+                // Potong coin & stok langsung di database (atomik) supaya tidak bisa beli dua kali / stok minus
+                var sp = await spendCoinsAtomic(currentUser.id, price);
+                if (!sp.ok) { showPopup('<i class="fas fa-coins"></i> Coin tidak cukup', 'error'); return; }
+                currentUser.coins = sp.coins;
+                var sr = await database.ref('products/' + prod.id + '/stok').transaction(function(s){
+                    if (s === null) return prod.stok;
+                    return (Number(s) || 0) > 0 ? (Number(s) || 0) - 1 : undefined;
+                });
+                if (!sr.committed) {
+                    var rf = await addCoinsAtomic(currentUser.id, price);
+                    if (rf && rf.snapshot) currentUser.coins = rf.snapshot.val();
+                    showPopup('<i class="fas fa-box-open"></i> Stok habis, coin dikembalikan', 'error');
+                    return;
+                }
+                prod.stok = Number(sr.snapshot.val()) || 0;
+                var idx = appData.users.findIndex(function(u){ return u && u.id === currentUser.id; });
+                if (idx !== -1) appData.users[idx] = currentUser;
+                var struk = genStruk(prod, currentUser.username, tid);
+                if (!openNow) downloadFile(struk, 'STRUK_' + prod.nama + '.txt', 'text/plain');
+                var rec = { id: tid, transactionId: tid, productId: prod.id, productName: prod.nama, productNomor: prod.nomor || '-', price: prod.hargaCoin, at: nowIso, strukContent: struk, tipe: prod.tipe || 'file', link: prod.link || '', fileUrl: prod.fileUrl || '', fileName: prod.fileName || '' };
+                var pub = { id: tid, transactionId: tid, userId: currentUser.id, username: currentUser.username, productName: prod.nama, productNomor: prod.nomor || '-', at: nowIso };
+                await database.ref('histories/' + currentUser.id + '/' + tid).set(rec);
+                await database.ref('publicHistory/' + tid).set(pub);
+                render();
+            } catch(e) {
+                showPopup('<i class="fas fa-times-circle"></i> Gagal memproses pembelian: ' + escHtml(e.message || e.code || 'unknown'), 'error');
+            } finally { b.disabled = false; }
+        };
+    });
+    document.querySelectorAll('.dl-struk').forEach(function(b){ b.onclick = function() { var h = getHistory(); var it = h[parseInt(b.dataset.idx)]; if (it) downloadFile(it.strukContent||'', 'STRUK_' + it.productName + '.txt', 'text/plain'); }; });
+    document.querySelectorAll('.dl-file').forEach(function(b){ b.onclick = function() {
+        var it = getHistory()[parseInt(b.dataset.idx)];
+        if (!it || !it.fileUrl) return showPopup('<i class="fas fa-times-circle"></i> File tidak tersedia', 'error');
+        var a = document.createElement('a'); a.href = it.fileUrl; a.download = it.fileName || ''; a.rel = 'noopener';
+        document.body.appendChild(a); a.click(); a.remove();
+    }; });
+    document.querySelectorAll('.review-btn').forEach(function(b){
+        b.onclick = function() {
+            var idx = parseInt(b.dataset.idx); var h = getHistory(); var it = h[idx]; if (!it) return;
+            var m = document.createElement('div'); m.className = 'modal-overlay';
+            m.innerHTML = '<div class="modal-content"><h3>Ulasan</h3><div class="stars">' + [1,2,3,4,5].map(function(s){ return '<i class="fas fa-star star" data-s="' + s + '"></i>'; }).join('') + '</div>' +
+                '<textarea id="revText" class="auto-expand-textarea" rows="3" placeholder="Ulasan..."></textarea>' +
+                '<button class="btn-primary" id="subRev" style="margin-top:8px;">Kirim</button>' +
+                '<button class="btn-primary" id="closeRev" style="background:#3a3a40;margin-top:8px;">Batal</button></div>';
+            document.body.appendChild(m); initTextareas();
+            var sel = 0;
+            m.querySelectorAll('.star').forEach(function(s){ s.onclick = function() { sel = parseInt(s.dataset.s); m.querySelectorAll('.star').forEach(function(x){ if (parseInt(x.dataset.s) <= sel) x.classList.add('active'); else x.classList.remove('active'); }); }; });
+            document.getElementById('subRev').onclick = async function() {
+                if (!sel) return showPopup('<i class="fas fa-exclamation-triangle"></i> Pilih rating!', 'error');
+                var rv = { rating: sel, review: document.getElementById('revText').value.trim() || '(no comment)' };
+                if (database) {
+                    await database.ref('histories/' + currentUser.id + '/' + it.id).update(rv);
+                    await database.ref('publicHistory/' + it.id).update(rv);
+                }
+                Object.assign(it, rv);
+                showPopup('<i class="fas fa-check-circle"></i> Ulasan terkirim!', 'success'); m.remove(); render();
+            };
+            document.getElementById('closeRev').onclick = function(){ m.remove(); };
+        };
+    });
+    function pickAvatar() {
+        var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+        inp.onchange = function(e) { var f = e.target.files[0]; if (!f) return;
+            shrinkImage(f, 256).then(async function(dataUrl) {
+                currentUser.avatar = dataUrl;
+                var idx = appData.users.findIndex(function(u){ return u && u.id === currentUser.id; });
+                if (idx !== -1) appData.users[idx] = currentUser;
+                await fbSaveUser(currentUser);
+                render();
+            }).catch(function(e){ showPopup('<i class="fas fa-times-circle"></i> Foto gagal diproses: ' + escHtml(e.message), 'error'); });
+        };
+        inp.click();
+    }
+    var cpBtn = document.getElementById('changePhotoBtn'); if (cpBtn) cpBtn.onclick = pickAvatar;
+    var av = document.getElementById('profileAvatar'); if (av) av.onclick = pickAvatar;
+    var uuBtn = document.getElementById('ubahUserBtn');
+    if (uuBtn) uuBtn.onclick = function() {
+        var m = document.createElement('div'); m.className = 'modal-overlay';
+        m.innerHTML = '<div class="modal-content"><h3>Ubah Username</h3>' +
+            '<div class="form-group"><input type="text" id="newUsername" class="neon-input" value="' + escHtml(currentUser.username) + '"></div>' +
+            '<button class="btn-primary" id="saveUser">Simpan</button>' +
+            '<button class="btn-primary" id="closeUser" style="background:#3a3a40;margin-top:8px;">Batal</button></div>';
+        document.body.appendChild(m);
+        document.getElementById('saveUser').onclick = async function() {
+            var nu = document.getElementById('newUsername').value.trim();
+            if (!nu) return showPopup('<i class="fas fa-exclamation-triangle"></i> Kosong', 'error');
+            currentUser.username = nu;
+            var idx = appData.users.findIndex(function(u){ return u && u.id === currentUser.id; });
+            if (idx !== -1) appData.users[idx] = currentUser;
+            await fbSaveUser(currentUser);
+            m.remove(); render();
+        };
+        document.getElementById('closeUser').onclick = function(){ m.remove(); };
+    };
+    var upBtn = document.getElementById('ubahPassBtn');
+    if (upBtn) upBtn.onclick = function() {
+        var m = document.createElement('div'); m.className = 'modal-overlay';
+        m.innerHTML = '<div class="modal-content"><h3>Ubah Password</h3>' +
+            '<div class="form-group"><div class="password-wrapper"><input type="password" id="newPass" class="neon-input" placeholder="Password baru"><button type="button" class="password-toggle" data-target="newPass"><i class="fas fa-eye"></i></button></div></div>' +
+            '<div class="form-group"><div class="password-wrapper"><input type="password" id="confPass" class="neon-input" placeholder="Konfirmasi"><button type="button" class="password-toggle" data-target="confPass"><i class="fas fa-eye"></i></button></div></div>' +
+            '<button class="btn-primary" id="savePass">Simpan</button>' +
+            '<button class="btn-primary" id="closePass" style="background:#3a3a40;margin-top:8px;">Batal</button></div>';
+        document.body.appendChild(m); bindPasswordToggles(m);
+        document.getElementById('savePass').onclick = async function() {
+            var np = document.getElementById('newPass').value.trim(); var cp = document.getElementById('confPass').value.trim();
+            if (!np || np !== cp) return showPopup('<i class="fas fa-times-circle"></i> Password tidak sama', 'error');
+            currentUser.password = np; currentUser.hasPassword = true;
+            var idx = appData.users.findIndex(function(u){ return u && u.id === currentUser.id; });
+            if (idx !== -1) appData.users[idx] = currentUser;
+            await fbSaveUser(currentUser);
+            if (auth && auth.currentUser) auth.currentUser.updatePassword(np).catch(function(){});
+            showPopup('<i class="fas fa-check-circle"></i> Password diubah!', 'success');
+            m.remove(); render();
+        };
+        document.getElementById('closePass').onclick = function(){ m.remove(); };
+    };
+    var apBtn = document.getElementById('addPassBtn');
+    if (apBtn) apBtn.onclick = function() {
+        var m = document.createElement('div'); m.className = 'modal-overlay';
+        m.innerHTML = '<div class="modal-content"><h3>Tambah Password</h3>' +
+            '<div class="form-group"><div class="password-wrapper"><input type="password" id="addPass" class="neon-input" placeholder="Password baru"><button type="button" class="password-toggle" data-target="addPass"><i class="fas fa-eye"></i></button></div></div>' +
+            '<div class="form-group"><div class="password-wrapper"><input type="password" id="addPassConf" class="neon-input" placeholder="Konfirmasi"><button type="button" class="password-toggle" data-target="addPassConf"><i class="fas fa-eye"></i></button></div></div>' +
+            '<button class="btn-primary" id="saveAddPass">Simpan</button>' +
+            '<button class="btn-primary" id="closeAddPass" style="background:#3a3a40;margin-top:8px;">Batal</button></div>';
+        document.body.appendChild(m); bindPasswordToggles(m);
+        document.getElementById('saveAddPass').onclick = async function() {
+            var np = document.getElementById('addPass').value.trim(); var cp = document.getElementById('addPassConf').value.trim();
+            if (!np || np.length < 6) return showPopup('<i class="fas fa-exclamation-triangle"></i> Min 6 karakter', 'error');
+            if (np !== cp) return showPopup('<i class="fas fa-times-circle"></i> Tidak sama', 'error');
+            currentUser.password = np; currentUser.hasPassword = true;
+            var idx = appData.users.findIndex(function(u){ return u && u.id === currentUser.id; });
+            if (idx !== -1) appData.users[idx] = currentUser;
+            await fbSaveUser(currentUser);
+            showPopup('<i class="fas fa-check-circle"></i> Password ditambahkan!', 'success');
+            m.remove(); render();
+        };
+        document.getElementById('closeAddPass').onclick = function(){ m.remove(); };
+    };
+    var tuBtn = document.getElementById('topUpBtn'); if (tuBtn) tuBtn.onclick = function(){ switchMenu('coin'); };
+    if (isAdmin()) {
+        var upw = document.getElementById('ubahPwBtn');
+        if (upw) upw.onclick = openAdminChangePwModal;
+        var apb = document.getElementById('addProductBtn');
+        if (apb) apb.onclick = openAddProductModal;
+        var apm = document.getElementById('addPaymentBtn');
+        if (apm) apm.onclick = openAddPaymentModal;
+        document.querySelectorAll('.edit-product-btn').forEach(function(b){
+            b.onclick = function() { var p = appData.products.find(function(x){ return x && x.id === b.dataset.id; }); if (p) openProductModal(p); };
+        });
+        document.querySelectorAll('.delete-product-btn').forEach(function(b){
+            b.onclick = function() { if (confirm('Hapus produk?')) { appData.products = appData.products.filter(function(p){ return p && p.id !== b.dataset.id; }); fbSave('products', appData.products); render(); } };
+        });
+        document.querySelectorAll('.delete-payment-btn').forEach(function(b){ b.onclick = function() { if (confirm('Hapus metode?')) { appData.paymentMethods = appData.paymentMethods.filter(function(m){ return m && m.id !== b.dataset.id; }); fbSave('paymentMethods', appData.paymentMethods); render(); } }; });
+        document.querySelectorAll('.approve-btn').forEach(function(b){ b.onclick = async function() {
+            var t = appData.transactions.find(function(x){ return x && x.id === b.dataset.id; });
+            if (!t) return;
+            b.disabled = true;
+            try {
+                if (!database) throw new Error('Database belum terhubung');
+                // Atomik: hanya satu klik yang berhasil, sehingga coin tidak bisa tertambah dua kali
+                var tr = await database.ref('transactions/' + t.id + '/status').transaction(function(st){
+                    if (st === null) return 'approved';
+                    return (st === 'pending' || st === 'pending_manual') ? 'approved' : undefined;
+                });
+                if (!tr.committed) { showPopup('<i class="fas fa-info-circle"></i> Transaksi sudah diproses', 'error'); return; }
+                await addCoinsAtomic(t.userId, Number(t.coins) || 0);
+                showPopup('<i class="fas fa-check-circle"></i> Disetujui, coin ditambahkan', 'success');
+                renderSoon();
+            } catch(e) {
+                b.disabled = false;
+                showPopup('<i class="fas fa-times-circle"></i> Gagal menyetujui: ' + escHtml(e.message || e.code || 'unknown'), 'error');
+            }
+        }; });
+        document.querySelectorAll('.reject-btn').forEach(function(b){ b.onclick = function() { var t = appData.transactions.find(function(x){ return x && x.id === b.dataset.id; }); if (t) { t.status = 'rejected'; fbSave('transactions', appData.transactions); render(); } }; });
+        var sib = document.getElementById('sendInfoBtn');
+        if (sib) sib.onclick = function() {
+            var title = document.getElementById('infoTitle').value.trim(); var msg = document.getElementById('infoMessage').value.trim();
+            if (!title || !msg) return showPopup('<i class="fas fa-exclamation-triangle"></i> Lengkapi', 'error');
+            appData.infoMessages.push({ id: Date.now().toString(), title: title, message: msg, timestamp: new Date().toISOString(), from: 'DEVELOPER' });
+            fbSave('infoMessages', appData.infoMessages);
+            showPopup('<i class="fas fa-check-circle"></i> Info dikirim!', 'success'); render();
+        };
+        var startBtn = document.getElementById('startMaintenanceBtn');
+        if (startBtn) startBtn.onclick = openMaintenanceModal;
+        var releaseBtn = document.getElementById('releaseMaintenanceBtn');
+        if (releaseBtn) releaseBtn.onclick = async function() {
+            if (!confirm('Lepas maintenance?')) return;
+            await fbSave('maintenance', { active: false });
+            maintenanceData = { active: false }; checkMaintenance(); render();
+        };
+    }
+    if (isDev()) {
+        document.querySelectorAll('.add-coin-btn').forEach(function(b){ b.onclick = function() { var amt = prompt('Jumlah coin:'); if (amt && !isNaN(amt) && parseInt(amt) > 0) { var u = appData.users.find(function(x){ return x && x.id === b.dataset.id; }); if (u) { addCoinsAtomic(u.id, parseInt(amt)).then(function(){ renderSoon(); }).catch(function(e){ showPopup('<i class="fas fa-times-circle"></i> Gagal tambah coin: ' + escHtml(e.message), 'error'); }); } } }; });
+        document.querySelectorAll('.ban-user-btn').forEach(function(b){ b.onclick = function() { if (confirm('Ban user?')) { var u = appData.users.find(function(x){ return x && x.id === b.dataset.id; }); if (u && u.role !== 'developer') { u.isBanned = true; fbSaveUser(u); render(); } } }; });
+        document.querySelectorAll('.unban-user-btn').forEach(function(b){ b.onclick = function() { if (confirm('Unban user?')) { var u = appData.users.find(function(x){ return x && x.id === b.dataset.id; }); if (u && u.role !== 'developer') { u.isBanned = false; fbSaveUser(u); render(); } } }; });
+        document.querySelectorAll('.delete-user-btn').forEach(function(b){ b.onclick = function() { if (confirm('Hapus user?')) { var u = appData.users.find(function(x){ return x && x.id === b.dataset.id; }); if (u && u.role !== 'developer') { appData.users = appData.users.filter(function(x){ return x && x.id !== b.dataset.id; }); database.ref('users/' + b.dataset.id).remove(); render(); } } }; });
+    }
+}
+
+// ============ QRIS TOP UP (lewat Worker proxy; API key TIDAK disimpan di browser) ============
+// State invoice disimpan di variabel _qris (bukan di DOM) supaya tampilan QR tidak hilang
+// saat halaman dirender ulang oleh listener database. Invoice yang belum selesai juga
+// disimpan di localStorage agar pembayaran tetap dikreditkan walau halaman ditutup / di-refresh.
+var _qris = null;
+var _qrisPollTimer = null, _qrisTickTimer = null;
+var _qrisPollBusy = false, _qrisCreating = false, _qrisCrediting = false;
+var QRIS_PENDING_KEY = 'wann_qris_pending';
+
+function gwConfigured() {
+    var u = String(GATEWAY_CONFIG.BASE_URL || '');
+    return /^https:\/\//i.test(u) && u.indexOf('GANTI-DENGAN') === -1;
+}
+function gwUrl(path) { return String(GATEWAY_CONFIG.BASE_URL).replace(/\/+$/, '') + path; }
+function gwFetch(path, opts) {
+    opts = Object.assign({}, opts || {});
+    var headers = Object.assign({}, opts.headers || {});
+    // Lewat Worker proxy, API key ada di server. Header ini hanya dipakai bila API_KEY diisi (mode uji langsung).
+    if (GATEWAY_CONFIG.API_KEY) headers['X-API-Key'] = GATEWAY_CONFIG.API_KEY;
+    opts.headers = headers;
+    return fetch(gwUrl(path), opts);
+}
+function gwErrorText(e) {
+    var m = (e && e.message) || 'unknown';
+    if ((e && e.name === 'TypeError') || /Failed to fetch|NetworkError|Load failed/i.test(m)) {
+        return 'tidak bisa terhubung ke server pembayaran (cek koneksi, URL proxy, atau pengaturan CORS)';
+    }
+    return m;
+}
+function qrisIsPaid(st) {
+    st = String(st || '').toUpperCase();
+    return st === 'PAID' || (GATEWAY_CONFIG.ENVIRONMENT !== 'live' && st === 'SANDBOX_PAID');
+}
+function qrisIsDead(st) {
+    return ['EXPIRED', 'CANCELLED', 'CANCELED', 'FAILED'].indexOf(String(st || '').toUpperCase()) !== -1;
+}
+
+function qrisSavePending() {
+    try {
+        if (_qris && _qris.status === 'pending' && currentUser) {
+            localStorage.setItem(QRIS_PENDING_KEY, JSON.stringify({ id: _qris.id, coins: _qris.coins, expiresAt: _qris.expiresAt, userId: currentUser.id }));
+        }
+    } catch(e) {}
+}
+function qrisClearPending() { try { localStorage.removeItem(QRIS_PENDING_KEY); } catch(e) {} }
+function qrisLoadPending() {
+    try { var d = JSON.parse(localStorage.getItem(QRIS_PENDING_KEY) || 'null'); return (d && d.id && d.coins) ? d : null; }
+    catch(e) { return null; }
+}
+
+function qrisBoxHtml() {
+    var q = _qris; if (!q) return '';
+    if (q.status === 'creating') return '<div class="qris-box"><i class="fas fa-spinner fa-spin" style="font-size:24px;"></i><p style="margin-top:8px;">Membuat invoice...</p></div>';
+    if (q.status === 'error') return '<div class="qris-box"><i class="fas fa-exclamation-circle" style="font-size:32px;color:#ff5c72;"></i><p style="margin-top:8px;color:#ff9caa;">' + escHtml(q.msg) + '</p></div>';
+    if (q.status === 'paid') return '<div class="qris-box"><i class="fas fa-check-circle" style="font-size:36px;color:#8ad89e;"></i><div class="qris-status" style="margin-top:8px;">PAID — ' + q.coins + ' coin ditambahkan!</div></div>';
+    if (q.status === 'credit_failed') return '<div class="qris-box"><i class="fas fa-exclamation-triangle" style="font-size:32px;color:#e0c060;"></i>' +
+        '<p style="margin-top:8px;color:#ffd98a;font-size:.85rem;">Pembayaran terdeteksi, tetapi coin belum berhasil ditambahkan.<br>' + escHtml(q.msg || '') + '<br>ID invoice: <b>' + escHtml(q.id) + '</b></p>' +
+        '<button class="btn-primary" id="retryQrisBtn" style="margin-top:12px;">COBA TAMBAHKAN LAGI</button></div>';
+    if (q.status === 'expired' || q.status === 'cancelled') return '<div class="qris-box"><i class="fas fa-times-circle" style="font-size:32px;color:#ff5c72;"></i><div class="qris-status failed" style="margin-top:8px;">' + (q.status === 'expired' ? 'Invoice kedaluwarsa' : 'Dibatalkan') + '</div></div>';
+
+    // status 'pending'
+    var img = q.qrSrc ? '<img id="qrisImg" alt="QRIS" src="' + escHtml(q.qrSrc) + '" onerror="qrisImgFailed()">'
+        : (q.qrFailed ? '<p style="color:#ff9caa;font-size:12px;">QR gagal dimuat. Gunakan "Buka halaman checkout" di bawah.</p>'
+        : '<i class="fas fa-spinner fa-spin" style="font-size:24px;"></i>');
+    return '<div class="qris-box">' + img +
+        '<div class="qris-label">SCAN KODE QR INI UNTUK BAYAR</div>' +
+        '<div class="qris-status pending" id="qrisStatus">Total: Rp.' + Number(q.total || 0).toLocaleString('id-ID') + ' • Menunggu pembayaran...</div>' +
+        '<div class="qris-status" id="qrisTimer" style="margin-top:6px;">Expired dalam ' + GATEWAY_CONFIG.EXPIRES_MINUTES + ' menit</div>' +
+        '<button class="btn-primary" id="cancelQrisBtn" style="margin-top:14px;background:linear-gradient(135deg,#7a2530,#3a1018);border:1px solid #ff5c72;">BATALKAN</button>' +
+        (q.checkoutUrl ? '<a href="' + escHtml(q.checkoutUrl) + '" target="_blank" rel="noopener" style="display:block;margin-top:10px;font-size:11px;color:#8a8a92;text-decoration:underline;">Buka halaman checkout</a>' : '') +
+        '</div>';
+}
+function qrisImgFailed() {
+    if (_qris && _qris.status === 'pending' && !_qris.qrFailed) { _qris.qrFailed = true; _qris.qrSrc = ''; paintQris(); }
+}
+function bindQrisButtons() {
+    var cb = document.getElementById('cancelQrisBtn'); if (cb) cb.onclick = cancelQris;
+    var rb = document.getElementById('retryQrisBtn'); if (rb) rb.onclick = qrisFinishPaid;
+}
+function paintQris() {
+    var c = document.getElementById('qrisContainer'); if (!c) return;
+    c.innerHTML = qrisBoxHtml();
+    bindQrisButtons();
+    qrisTick();
+}
+
+function qrisTick() {
+    var el = document.getElementById('qrisTimer');
+    if (!el || !_qris || _qris.status !== 'pending') return;
+    var diff = Math.max(0, Math.floor((_qris.expiresAt - Date.now()) / 1000));
+    var s = diff % 60;
+    el.textContent = diff > 0 ? 'Expired dalam ' + Math.floor(diff / 60) + 'm ' + (s < 10 ? '0' : '') + s + 's' : 'Menunggu konfirmasi dari server...';
+}
+function qrisStartTick() { qrisStopTick(); _qrisTickTimer = setInterval(qrisTick, 1000); qrisTick(); }
+function qrisStopTick() { if (_qrisTickTimer) { clearInterval(_qrisTickTimer); _qrisTickTimer = null; } }
+function qrisStartPolling() { qrisStopPolling(); _qrisPollTimer = setInterval(qrisPollOnce, 3000); qrisPollOnce(); }
+function qrisStopPolling() { if (_qrisPollTimer) { clearInterval(_qrisPollTimer); _qrisPollTimer = null; } }
+
+function qrisEnd(status, silent) {
+    qrisStopPolling(); qrisStopTick(); qrisClearPending();
+    var resumed = _qris && _qris.resumed;
+    if (_qris) _qris.status = status;
+    paintQris();
+    if (!silent && !resumed) showPopup('<i class="fas fa-times-circle"></i> Invoice ' + (status === 'expired' ? 'kedaluwarsa' : 'dibatalkan'), 'error');
+}
+
+async function qrisPollOnce() {
+    if (!_qris || _qris.status !== 'pending' || _qrisPollBusy) return;
+    _qrisPollBusy = true;
+    var q = _qris;
+    try {
+        var res = await gwFetch('/' + encodeURIComponent(q.id));
+        var data = await res.json().catch(function(){ return null; });
+        if (_qris !== q || q.status !== 'pending') return;
+        if (res.ok && data && data.success && data.data) {
+            var st = data.data.status;
+            if (qrisIsPaid(st)) { qrisStopPolling(); await qrisFinishPaid(); return; }
+            if (qrisIsDead(st)) { qrisEnd(String(st).toUpperCase() === 'EXPIRED' ? 'expired' : 'cancelled'); return; }
+        }
+        // Pengaman: server tidak pernah melaporkan status akhir
+        if (Date.now() > q.expiresAt + 120000) qrisEnd('expired');
+    } catch(e) {
+        console.warn('[QRIS] polling:', e && e.message);
+    } finally { _qrisPollBusy = false; }
+}
+
+function qrisLoadImage() {
+    var q = _qris; if (!q || !q.id) return;
+    gwFetch('/' + encodeURIComponent(q.id) + '/qr').then(function(r){
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.blob();
+    }).then(function(bl){
+        if (/json|html|text/i.test(bl.type || '')) throw new Error('respons bukan gambar');
+        if (_qris === q && q.status === 'pending') { q.qrSrc = URL.createObjectURL(bl); paintQris(); }
+    }).catch(function(e){
+        console.warn('[QRIS] gambar QR:', e && e.message);
+        if (_qris === q && q.status === 'pending') { q.qrFailed = true; paintQris(); }
+    });
+}
+
+async function submitQrisTopUp() {
+    var coinVal = parseInt(document.getElementById('coinAmount').value || '0', 10);
+    if (!coinVal || coinVal < 100 || coinVal % 100 !== 0) return showPopup('<i class="fas fa-exclamation-triangle"></i> Minimal 100 coin, kelipatan 100', 'error');
+    if (_qrisCreating) return;
+    if (_qris && (_qris.status === 'pending' || _qris.status === 'credit_failed')) return showPopup('<i class="fas fa-exclamation-triangle"></i> Selesaikan atau batalkan pembayaran yang sedang berjalan', 'error');
+    if (!gwConfigured()) return showPopup('<i class="fas fa-exclamation-triangle"></i> URL proxy pembayaran belum diisi di GATEWAY_CONFIG.BASE_URL', 'error');
+
+    _qrisCreating = true;
+    _qris = { status: 'creating' }; paintQris();
+    try {
+        var res = await gwFetch('', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ order_id: 'ORDER-' + Date.now(), amount: coinVal * 10, expires_minutes: GATEWAY_CONFIG.EXPIRES_MINUTES, environment: GATEWAY_CONFIG.ENVIRONMENT })
+        });
+        var data = await res.json().catch(function(){ return null; });
+        if (!res.ok || !data || !data.success || !data.data || !data.data.id) {
+            throw new Error((data && (data.message || data.error)) || ('HTTP ' + res.status));
+        }
+        var inv = data.data;
+        var exp = inv.expires_at ? Date.parse(inv.expires_at) : NaN;
+        _qris = {
+            id: String(inv.id), coins: coinVal,
+            total: Number(inv.total_amount || inv.amount || coinVal * 10),
+            expiresAt: isNaN(exp) ? Date.now() + GATEWAY_CONFIG.EXPIRES_MINUTES * 60000 : exp,
+            checkoutUrl: safeUrl(inv.checkout_url), status: 'pending', qrSrc: '', qrFailed: false
+        };
+        qrisSavePending();
+        paintQris();
+        qrisLoadImage();
+        qrisStartPolling();
+        qrisStartTick();
+    } catch(e) {
+        _qris = { status: 'error', msg: 'Gagal membuat QR: ' + gwErrorText(e) };
+        paintQris();
+    } finally { _qrisCreating = false; }
+}
+
+async function cancelQris() {
+    if (!_qris || _qris.status !== 'pending') return;
+    var q = _qris, btn = document.getElementById('cancelQrisBtn');
+    if (btn) btn.disabled = true;
+    try {
+        var res = await gwFetch('/' + encodeURIComponent(q.id) + '/cancel', { method: 'POST' });
+        var data = await res.json().catch(function(){ return {}; });
+        if (!res.ok || !data || !data.success) throw new Error((data && data.message) || ('HTTP ' + res.status));
+        qrisEnd('cancelled', true);
+        showPopup('<i class="fas fa-check-circle"></i> Invoice dibatalkan', 'success');
+    } catch(e) {
+        if (btn) btn.disabled = false;
+        showPopup('<i class="fas fa-times-circle"></i> Gagal batal: ' + escHtml(gwErrorText(e)), 'error');
+        qrisPollOnce(); // jangan-jangan invoice sudah terbayar
+    }
+}
+
+// Kredit coin: idempoten (satu invoice hanya bisa dikreditkan sekali, walau ada 2 tab / refresh)
+async function qrisFinishPaid() {
+    if (!_qris || _qrisCrediting) return;
+    _qrisCrediting = true;
+    var q = _qris, txId = 'QRIS_' + q.id, recorded = false, credited = false;
+    try {
+        if (!currentUser) throw new Error('Belum login');
+        if (!database) throw new Error('Database belum terhubung');
+        var rec = {
+            id: txId, userId: currentUser.id, username: currentUser.username, coins: q.coins, amount: q.coins * 10,
+            method: 'QRIS OTOMATIS', type: 'qris', status: 'approved', invoiceId: q.id,
+            date: new Date().toLocaleString(), timestamp: new Date().toISOString()
+        };
+        var tr = await database.ref('transactions/' + txId).transaction(function(cur){ return cur ? undefined : rec; });
+        if (tr.committed) {
+            recorded = true;
+            var r = await addCoinsAtomic(currentUser.id, q.coins);
+            credited = true;
+            if (r && r.snapshot) currentUser.coins = r.snapshot.val();
+        }
+        qrisStopPolling(); qrisStopTick(); qrisClearPending();
+        q.status = 'paid';
+        paintQris();
+        showPopup('<i class="fas fa-check-circle"></i> Pembayaran sukses! +' + q.coins + ' coin', 'success');
+        setTimeout(function(){ renderSoon(); }, 1500);
+    } catch(e) {
+        // Batalkan catatan transaksi supaya percobaan berikutnya bisa mengkreditkan lagi
+        if (recorded && !credited) { try { await database.ref('transactions/' + txId).remove(); } catch(_) {} }
+        qrisStopPolling(); qrisStopTick();
+        q.status = 'credit_failed'; q.msg = (e && e.message) || '';
+        paintQris();
+        showPopup('<i class="fas fa-exclamation-triangle"></i> Pembayaran terdeteksi, tapi coin gagal ditambahkan: ' + escHtml(q.msg), 'error');
+    } finally { _qrisCrediting = false; }
+}
+
+// Melanjutkan invoice yang belum selesai setelah halaman ditutup / refresh
+function resumeQris() {
+    if (_qris || !currentUser || !database || !gwConfigured()) return;
+    var p = qrisLoadPending();
+    if (!p || p.userId !== currentUser.id) return;
+    if (Date.now() - Number(p.expiresAt || 0) > 86400000) { qrisClearPending(); return; }
+    _qris = { id: String(p.id), coins: Number(p.coins), total: Number(p.coins) * 10, expiresAt: Number(p.expiresAt) || Date.now(),
+              checkoutUrl: '', status: 'pending', qrSrc: '', qrFailed: false, resumed: true };
+    if (_qris.expiresAt + 120000 > Date.now()) qrisLoadImage();
+    qrisStartPolling();
+    qrisStartTick();
+    if (currentMenu === 'coin') paintQris();
+}
+function resetQrisUi() {
+    qrisStopPolling(); qrisStopTick();
+    if (_qris && _qris.qrSrc) { try { URL.revokeObjectURL(_qris.qrSrc); } catch(e) {} }
+    _qris = null; _qrisCreating = false; _qrisCrediting = false; _qrisPollBusy = false;
+}
+
+// ============ CHAT PANEL ============
+var _chatLimitMB = { image: 10, video: 50, file: 25 };
+
+function byTime(a, b) { return new Date(a.timestamp) - new Date(b.timestamp); }
+function escHtml(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function chatBodyHtml(m) {
+    var nm = escHtml(m.name || (m.type === 'image' ? 'foto' : m.type === 'video' ? 'video' : 'file'));
+    if (m.type === 'image') return '<img src="' + escHtml(m.content) + '" class="chat-image" data-full="' + escHtml(m.content) + '" data-name="' + nm + '" data-type="image">';
+    if (m.type === 'video') return '<div class="chat-video-box" data-full="' + escHtml(m.content) + '" data-name="' + nm + '" data-type="video"><video src="' + escHtml(m.content) + '" preload="metadata" muted playsinline></video><i class="fas fa-play chat-play"></i></div>';
+    if (m.type === 'file') return '<div class="chat-file-row"><i class="fas fa-file"></i><span class="chat-file-name">' + nm + '</span>' +
+        '<button type="button" class="chat-file-dl" data-url="' + escHtml(m.content) + '" data-name="' + nm + '"><i class="fas fa-download"></i></button></div>';
+    return linkify(m.content);
+}
+function chatBubbleHtml(m, showSender) {
+    var isMe = m.from === currentUser.id;
+    var sender = '';
+    if (showSender) {
+        var su = appData.users.find(function(u){ return u && u.id === m.from; });
+        sender = '<div class="message-sender">' + escHtml(su ? (su.role === 'developer' ? 'DEVELOPER' : su.username) : 'Unknown') + '</div>';
+    }
+    return '<div class="' + (isMe ? 'message-right' : 'message-left') + '">' +
+        '<div class="' + (isMe ? 'message-bubble-right' : 'message-bubble-left') + '">' + sender +
+        '<div>' + chatBodyHtml(m) + '</div>' +
+        '<div class="message-time">' + new Date(m.timestamp).toLocaleTimeString() + '</div></div></div>';
+}
+function bindChatMedia(c) {
+    c.querySelectorAll('.chat-image, .chat-video-box').forEach(function(el){
+        el.onclick = function(){ showMediaViewer(el.dataset.type, el.dataset.full, el.dataset.name); };
+    });
+    c.querySelectorAll('.chat-file-dl').forEach(function(b){
+        b.onclick = function(e){ e.stopPropagation(); downloadByUrl(b.dataset.url, b.dataset.name); };
+    });
+}
+// Unduh lewat link asli; nama file mengikuti header yang disimpan saat upload
+function downloadByUrl(url, name) {
+    var a = document.createElement('a'); a.href = url; a.download = name || ''; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+}
+function fmtDur(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    var p = function(n){ return (n < 10 ? '0' : '') + n; };
+    return h > 0 ? h + ':' + p(m) + ':' + p(s) : m + ':' + p(s);
+}
+function scrollChatBottom(c) { setTimeout(function(){ c.scrollTop = c.scrollHeight; }, 50); }
+
+function openChatPanel() {
+    var p = document.getElementById('chatPanel');
+    p.classList.remove('hidden');
+    setTimeout(function(){ p.classList.add('open'); }, 20);
+    document.getElementById('mainApp').classList.add('hidden');
+    document.getElementById('bottomNavWrapper').classList.add('hidden');
+    document.getElementById('chatFab').classList.add('hidden');
+    document.getElementById('csFab').classList.add('hidden');
+    document.getElementById('csLabel').classList.add('hidden');
+    currentChatView = 'users'; chatNotificationCounts.users = 0;
+    renderChatPanel();
+}
+function closeChatPanel() {
+    var p = document.getElementById('chatPanel');
+    p.classList.remove('open');
+    setTimeout(function(){
+        p.classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+        document.getElementById('bottomNavWrapper').classList.remove('hidden');
+        document.getElementById('chatFab').classList.remove('hidden');
+        document.getElementById('csFab').classList.remove('hidden');
+        document.getElementById('csLabel').classList.remove('hidden');
+        currentChatTarget = null;
+        render();
+    }, 400);
+}
+function renderChatPanel() {
+    var p = document.getElementById('chatPanel');
+    p.innerHTML = '<div class="chat-header"><button id="closeChatBtn"><i class="fas fa-arrow-left"></i></button>' +
+        '<h3 style="font-size:1rem;flex:1;">WannShop CHAT</h3>' +
+        '<button id="homeChatBtn"><i class="fas fa-home"></i></button></div>' +
+        '<div class="chat-tabs" id="chatTabs"></div>' +
+        '<div id="chatContent" class="chat-content"></div>' +
+        '<div id="chatInputBar" class="chat-input-bar"></div>';
+    document.getElementById('closeChatBtn').onclick = closeChatPanel;
+    document.getElementById('homeChatBtn').onclick = closeChatPanel;
+    renderChatPanelTabs();
+    renderChatContent();
+}
+function renderChatPanelTabs() {
+    var tabs = document.getElementById('chatTabs'); if (!tabs) return;
+    tabs.innerHTML =
+        '<button class="chat-tab ' + (currentChatView==='users'?'active':'') + '" data-view="users"><i class="fas fa-users"></i> Cari' + makeBadge(chatNotificationCounts.users) + '</button>' +
+        '<button class="chat-tab ' + (currentChatView==='inbox'?'active':'') + '" data-view="inbox"><i class="fas fa-inbox"></i> Inbox' + makeBadge(chatNotificationCounts.inbox) + '</button>' +
+        '<button class="chat-tab ' + (currentChatView==='global'?'active':'') + '" data-view="global"><i class="fas fa-globe"></i> Global' + makeBadge(chatNotificationCounts.global) + '</button>' +
+        '<button class="chat-tab ' + (currentChatView==='developer'?'active':'') + '" data-view="developer"><i class="fas fa-code"></i> Dev</button>';
+    document.querySelectorAll('.chat-tab').forEach(function(t){
+        t.onclick = function() {
+            currentChatView = t.dataset.view;
+            if (t.dataset.view === 'users') chatNotificationCounts.users = 0;
+            if (t.dataset.view === 'inbox') chatNotificationCounts.inbox = 0;
+            if (t.dataset.view === 'global') chatNotificationCounts.global = 0;
+            if (currentChatView === 'developer') {
+                var d = appData.users.find(function(u){ return u && u.role === 'developer'; });
+                if (d) { currentChatTarget = d.id; currentChatView = 'chat'; }
+            }
+            renderChatPanel();
+        };
+    });
+}
+function updateChatBadges() {
+    if (!currentUser) return;
+    var unread = 0;
+    appData.messages.forEach(function(m){ if (m.to === currentUser.id && m.from !== currentUser.id && !m.read) unread++; });
+    chatNotificationCounts.inbox = unread;
+    var fab = document.getElementById('chatFab');
+    if (fab) { var totalChat = unread + (chatNotificationCounts.global || 0); fab.innerHTML = '<i class="fas fa-comment"></i>' + makeBadge(totalChat); }
+    renderChatPanelTabs();
+}
+function initChatTextarea(id) {
+    var t = document.getElementById(id); if (!t) return;
+    var adj = function(){ t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 110) + 'px'; };
+    t.addEventListener('input', adj); adj();
+}
+// Layar penuh untuk foto dan video. Atas kiri: kembali. Atas kanan: unduh.
+// Bawah: kiri = durasi total, kanan = sudah diputar.
+function showMediaViewer(type, src, name) {
+    var isVid = type === 'video';
+    var v = document.createElement('div'); v.className = 'media-viewer';
+    v.innerHTML = '<div class="mv-top"><button type="button" class="mv-btn" id="mvBack"><i class="fas fa-arrow-left"></i></button>' +
+        '<span class="mv-title">' + escHtml(name || '') + '</span>' +
+        '<button type="button" class="mv-btn" id="mvDl"><i class="fas fa-download"></i></button></div>' +
+        '<div class="mv-body">' + (isVid
+            ? '<video id="mvVideo" src="' + escHtml(src) + '" playsinline></video><i class="fas fa-play mv-center-play" id="mvPlayIcon"></i>'
+            : '<img src="' + escHtml(src) + '">') + '</div>' +
+        (isVid ? '<div class="mv-bottom"><span id="mvTotal">0:00</span><div class="mv-bar" id="mvBar"><div class="mv-fill" id="mvFill"></div></div><span id="mvPlayed">0:00</span></div>' : '');
+    document.body.appendChild(v);
+    var close = function(){
+        var vid = document.getElementById('mvVideo'); if (vid) vid.pause();
+        v.remove();
+    };
+    document.getElementById('mvBack').onclick = close;
+    document.getElementById('mvDl').onclick = function(){ downloadByUrl(src, name); };
+    if (!isVid) return;
+    var vid = document.getElementById('mvVideo');
+    var icon = document.getElementById('mvPlayIcon');
+    var syncIcon = function(){ icon.style.opacity = vid.paused ? '1' : '0'; };
+    vid.onloadedmetadata = function(){ document.getElementById('mvTotal').textContent = fmtDur(vid.duration); };
+    vid.ontimeupdate = function(){
+        document.getElementById('mvPlayed').textContent = fmtDur(vid.currentTime);
+        var pct = vid.duration ? (vid.currentTime / vid.duration) * 100 : 0;
+        document.getElementById('mvFill').style.width = pct + '%';
+    };
+    vid.onplay = syncIcon; vid.onpause = syncIcon;
+    vid.onclick = function(){ if (vid.paused) vid.play(); else vid.pause(); };
+    icon.onclick = function(){ vid.play(); };
+    document.getElementById('mvBar').onclick = function(e){
+        var r = this.getBoundingClientRect();
+        if (vid.duration) vid.currentTime = ((e.clientX - r.left) / r.width) * vid.duration;
+    };
+    var p = vid.play(); if (p && p.catch) p.catch(function(){});
+}
+
+// Form input di bawah panel chat (tetap di bawah, pesan di atasnya bisa di-scroll)
+// mode: 'global' | 'chat:<id>' | null (sembunyikan)
+var _chatPending = [];
+function renderChatInputBar(mode) {
+    var bar = document.getElementById('chatInputBar'); if (!bar) return;
+    if (!mode) { bar.innerHTML = ''; bar.dataset.mode = ''; _chatPending = []; return; }
+    if (bar.dataset.mode === mode) return;
+    bar.dataset.mode = mode;
+    bar.innerHTML =
+        '<div id="chatPendingTray" class="chat-pending-tray"></div>' +
+        '<button type="button" class="chat-attach-btn" data-pick="chatPickImage" title="Tambah foto"><i class="fas fa-image"></i></button>' +
+        '<button type="button" class="chat-attach-btn" data-pick="chatPickVideo" title="Tambah video"><i class="fas fa-video"></i></button>' +
+        '<button type="button" class="chat-attach-btn" data-pick="chatPickFile" title="Tambah file"><i class="fas fa-paperclip"></i></button>' +
+        '<textarea id="chatIn" class="chat-textarea" placeholder="Pesan..."></textarea>' +
+        '<button type="button" id="chatSendBtn" class="btn-primary btn-small"><i class="fas fa-paper-plane"></i></button>' +
+        '<input type="file" id="chatPickImage" accept="image/*" style="display:none">' +
+        '<input type="file" id="chatPickVideo" accept="video/*" style="display:none">' +
+        '<input type="file" id="chatPickFile" style="display:none">';
+    bar.querySelectorAll('[data-pick]').forEach(function(b){
+        b.onclick = function(){ document.getElementById(b.dataset.pick).click(); };
+    });
+    ['chatPickImage', 'chatPickVideo', 'chatPickFile'].forEach(function(id){
+        document.getElementById(id).onchange = function(e){
+            var f = e.target.files[0];
+            e.target.value = '';
+            if (f) addPendingFile(f);
+        };
+    });
+    document.getElementById('chatSendBtn').onclick = sendTextFromBar;
+    initChatTextarea('chatIn');
+    renderPendingTray();
+}
+function addPendingFile(file) {
+    if (!currentUser) return;
+    var type = file.type.indexOf('image/') === 0 ? 'image' : (file.type.indexOf('video/') === 0 ? 'video' : 'file');
+    if (file.size > _chatLimitMB[type] * 1024 * 1024) return showPopup('<i class="fas fa-exclamation-triangle"></i> Ukuran ' + type + ' maksimal ' + _chatLimitMB[type] + ' MB', 'error');
+    _chatPending.push({ type: type, file: file, url: type === 'file' ? '' : URL.createObjectURL(file) });
+    renderPendingTray();
+}
+function renderPendingTray() {
+    var t = document.getElementById('chatPendingTray'); if (!t) return;
+    t.style.display = _chatPending.length ? 'flex' : 'none';
+    t.innerHTML = _chatPending.map(function(it, i){
+        var thumb = it.type === 'image' ? '<img src="' + it.url + '" class="chat-pending-thumb">'
+            : it.type === 'video' ? '<video src="' + it.url + '" class="chat-pending-thumb" muted></video>'
+            : '<div class="chat-pending-thumb chat-pending-file"><i class="fas fa-file"></i></div>';
+        return '<div class="chat-pending-item">' + thumb + '<span class="chat-pending-name">' + escHtml(it.file.name) + '</span>' +
+            '<button type="button" class="chat-pending-x" data-i="' + i + '"><i class="fas fa-times"></i></button></div>';
+    }).join('');
+    t.querySelectorAll('[data-i]').forEach(function(b){
+        b.onclick = function(){ _chatPending.splice(Number(b.dataset.i), 1); renderPendingTray(); };
+    });
+}
+function sendTextFromBar() {
+    var inp = document.getElementById('chatIn'); if (!inp) return;
+    var t = inp.value.trim();
+    if (!t && !_chatPending.length) return;
+    var files = _chatPending.slice();
+    _chatPending = []; renderPendingTray();
+    inp.value = ''; inp.style.height = '38px';
+    sendPendingBatch(files, t);
+}
+async function sendPendingBatch(files, text) {
+    for (var i = 0; i < files.length; i++) {
+        var it = files[i];
+        if (!storage) { showPopup('<i class="fas fa-times-circle"></i> Upload belum tersedia', 'error'); break; }
+        try {
+            // Upload dulu ke Storage (nama & ekstensi asli dipertahankan), lalu simpan pesannya ke database
+            var up = await uploadToStorage('chat', it.file, true);
+            var okMedia = await sendChat(it.type, up.url, { name: up.name });
+            if (!okMedia) break;
+        } catch(e) {
+            showPopup('<i class="fas fa-times-circle"></i> Gagal kirim: ' + (e.message || e.code || 'unknown'), 'error');
+        }
+    }
+    if (text) await sendChat('text', text);
+}
+
+// Kirim pesan (teks / foto / video / file) ke Global atau ke chat pribadi
+// Pesan disimpan ke database dulu; tampil di layar lewat listener database (globalMessages / messages)
+async function sendChat(type, content, extra) {
+    if (!currentUser) return false;
+    var msg = Object.assign({
+        id: Date.now().toString() + Math.floor(Math.random() * 1000),
+        from: currentUser.id, type: type, content: content, timestamp: new Date().toISOString()
+    }, extra || {});
+    var path;
+    if (currentChatView === 'global') {
+        path = 'globalMessages/' + msg.id;
+    } else if (currentChatView === 'chat' && currentChatTarget) {
+        msg.to = currentChatTarget; msg.read = false;
+        path = 'messages/' + msg.id;
+    } else {
+        showPopup('<i class="fas fa-exclamation-triangle"></i> Buka chat tujuan dulu', 'error');
+        return false;
+    }
+    if (!database) { showPopup('<i class="fas fa-times-circle"></i> Database belum terhubung', 'error'); return false; }
+    try {
+        await database.ref(path).set(JSON.parse(JSON.stringify(msg)));
+        return true;
+    } catch(e) {
+        showPopup('<i class="fas fa-times-circle"></i> Gagal mengirim pesan: ' + (e.message || e.code || 'unknown'), 'error');
+        return false;
+    }
+}
+
+function markChatRead(msgs) {
+    if (!database) return;
+    msgs.forEach(function(m){
+        if (m.to === currentUser.id && !m.read) { m.read = true; database.ref('messages/' + m.id + '/read').set(true); }
+    });
+}
+
+function renderChatContent() {
+    var c = document.getElementById('chatContent'); if (!c || !currentUser) return;
+
+    if (currentChatView === 'global') {
+        _chatShownFor = null; c.classList.remove('anim-in');
+        var gm = appData.globalMessages.slice().sort(byTime);
+        c.innerHTML = '<h3 style="margin-bottom:10px;font-size:1rem;">Global Chat</h3><div id="msgList">' +
+            (gm.length ? gm.map(function(m){ return chatBubbleHtml(m, true); }).join('') : '<p style="text-align:center;padding:2rem;opacity:.5;">Belum ada pesan</p>') +
+            '</div>';
+        renderChatInputBar('global');
+        bindChatMedia(c); scrollChatBottom(c);
+        return;
+    }
+
+    if (currentChatView === 'users') {
+        _chatShownFor = null; c.classList.remove('anim-in');
+        renderChatInputBar(null);
+        var us = appData.users.filter(function(u){ return u && u.id !== currentUser.id && u.role !== 'developer'; });
+        c.innerHTML = us.length ? us.map(function(u){
+            return '<div class="user-item-chat"><div class="user-info">' + (u.avatar ? '<img src="' + escHtml(u.avatar) + '" class="user-avatar">' : '<div class="user-avatar"><i class="fas fa-user"></i></div>') +
+                '<div><p style="font-size:.85rem;font-weight:bold;">' + escHtml(u.username) + '</p></div></div>' +
+                '<button class="btn-primary btn-small" data-uid="' + escHtml(u.id) + '">Chat</button></div>';
+        }).join('') : '<p style="text-align:center;padding:2rem;opacity:.5;">Tidak ada user lain</p>';
+        c.querySelectorAll('[data-uid]').forEach(function(btn){
+            btn.onclick = function() { currentChatTarget = btn.dataset.uid; currentChatView = 'chat'; renderChatPanel(); };
+        });
+        return;
+    }
+
+    if (currentChatView === 'chat' && currentChatTarget) {
+        var target = appData.users.find(function(u){ return u && u.id === currentChatTarget; });
+        if (!target) { currentChatView = 'inbox'; renderChatPanel(); return; }
+        var pm = appData.messages.filter(function(m){
+            return m && ((m.from === currentUser.id && m.to === currentChatTarget) || (m.from === currentChatTarget && m.to === currentUser.id));
+        }).sort(byTime);
+        markChatRead(pm);
+        var chatKey = 'chat:' + currentChatTarget;
+        if (_chatShownFor !== chatKey) { c.classList.remove('anim-in', 'anim-back'); void c.offsetWidth; c.classList.add('anim-in'); }
+        _chatShownFor = chatKey;
+        c.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><button id="backChatBtn" style="background:none;border:none;color:#d6d6dc;font-size:16px;"><i class="fas fa-arrow-left"></i></button>' +
+            '<h3 style="font-size:1rem;">' + escHtml(target.role === 'developer' ? 'DEVELOPER' : target.username) + '</h3></div>' +
+            '<div id="msgList">' + pm.map(function(m){ return chatBubbleHtml(m, false); }).join('') + '</div>';
+        document.getElementById('backChatBtn').onclick = function(){ currentChatView = 'inbox'; currentChatTarget = null; _chatAnimBack = true; renderChatPanel(); };
+        renderChatInputBar('chat:' + currentChatTarget);
+        bindChatMedia(c); scrollChatBottom(c);
+        return;
+    }
+
+    if (currentChatView === 'inbox') {
+        _chatShownFor = null;
+        if (_chatAnimBack) { c.classList.remove('anim-in', 'anim-back'); void c.offsetWidth; c.classList.add('anim-back'); _chatAnimBack = false; }
+        else c.classList.remove('anim-in');
+        renderChatInputBar(null);
+        var convs = {};
+        appData.messages.forEach(function(m){
+            if (!m || !m.from || !m.to) return;
+            if (m.from !== currentUser.id && m.to !== currentUser.id) return;
+            var other = m.from === currentUser.id ? m.to : m.from;
+            if (!convs[other]) convs[other] = { other: other, unread: 0 };
+            if (m.to === currentUser.id && !m.read) convs[other].unread++;
+        });
+        var arr = Object.values(convs);
+        c.innerHTML = arr.length ? arr.map(function(cv){
+            var u = appData.users.find(function(x){ return x && x.id === cv.other; });
+            var nm = u ? (u.role === 'developer' ? 'DEVELOPER' : u.username) : 'Unknown';
+            return '<div class="user-item-chat" data-uid="' + escHtml(cv.other) + '">' + makeBadge(cv.unread) +
+                '<div class="user-info">' + (u && u.avatar ? '<img src="' + escHtml(u.avatar) + '" class="user-avatar">' : '<div class="user-avatar"><i class="fas fa-user"></i></div>') +
+                '<div><p style="font-size:.85rem;font-weight:bold;">' + escHtml(nm) + '</p></div></div></div>';
+        }).join('') : '<p style="text-align:center;padding:2rem;opacity:.5;">Tidak ada pesan</p>';
+        c.querySelectorAll('[data-uid]').forEach(function(el){
+            el.onclick = function() { currentChatTarget = el.dataset.uid; currentChatView = 'chat'; renderChatPanel(); };
+        });
+        return;
+    }
+}
+
+// ============ UPLOAD (Firebase Storage) ============
+async function uploadToStorage(folder, file, asAttachment) {
+    if (!storage) throw new Error('Storage belum tersedia');
+    var safe = file.name.replace(/[^A-Za-z0-9._-]+/g, '_');
+    var meta = { contentType: file.type || 'application/octet-stream' };
+    // Header ini membuat unduhan memakai nama & ekstensi asli file (misal index.html)
+    if (asAttachment) meta.contentDisposition = 'attachment; filename="' + file.name.replace(/[^\x20-\x7E]|["\\]/g, '_') + '"; filename*=UTF-8\'\'' + encodeURIComponent(file.name);
+    var snap = await storage.ref(folder + '/' + Date.now() + '_' + safe).put(file, meta);
+    return { url: await snap.ref.getDownloadURL(), name: file.name };
+}
+
+// ============ TOP UP (pilih metode: QRIS / Bank / E-Wallet / Manual) ============
+var _selectedPayId = null, _proofFile = null, _coinDraft = '';
+
+function selectedPayMethod() {
+    var list = appData.paymentMethods || [];
+    var m = list.find(function(x){ return x && x.id === _selectedPayId; }) || list[0];
+    if (m) _selectedPayId = m.id;
+    return m;
+}
+function payLabel(m) {
+    if (!m) return '-';
+    if (m.type === 'qris') return m.name || 'QRIS OTOMATIS';
+    if (m.type === 'bank') return m.bankName + ' - ' + m.accountNumber;
+    if (m.type === 'ewallet') return String(m.platform || '').toUpperCase() + ' - ' + m.number;
+    return 'Manual - ' + (m.contactLink || '-');
+}
+function payInfoHtml(m) {
+    if (!m) return 'Belum ada metode pembayaran.';
+    if (m.type === 'qris') return 'Bayar otomatis lewat QRIS. Coin masuk otomatis setelah pembayaran terdeteksi.';
+    if (m.type === 'bank') return 'Transfer ke <b>' + escHtml(m.bankName) + '</b> no. <b>' + escHtml(m.accountNumber) + '</b> a.n. ' + escHtml(m.accountName || '') + '. Upload bukti transfer lalu kirim request.';
+    if (m.type === 'ewallet') return 'Transfer ke <b>' + escHtml(String(m.platform || '').toUpperCase()) + '</b> ' + escHtml(m.number) + ' a.n. ' + escHtml(m.name || '') + '. Upload bukti transfer lalu kirim request.';
+    return 'Kamu akan diarahkan ke admin untuk top up manual.';
+}
+function viewCoin() {
+    var m = selectedPayMethod();
+    var _dv = parseInt(_coinDraft || '0', 10); if (isNaN(_dv) || _dv < 0) _dv = 0;
+    var _dPrice = 'Rp.' + (Math.floor(_dv / 100) * 100 * 10).toLocaleString('id-ID');
+    var btnLabel = !m ? 'TOP UP' :
+        m.type === 'qris' ? '<i class="fas fa-qrcode"></i> TOP UP' :
+        m.type === 'manual' ? '<i class="fas fa-external-link-alt"></i> LANJUT KE ADMIN' :
+        '<i class="fas fa-paper-plane"></i> KIRIM REQUEST TOP UP';
+    var proofHtml = (m && (m.type === 'bank' || m.type === 'ewallet')) ?
+        '<div class="form-group"><label>Bukti Transfer (foto)</label><input type="file" id="proofInput" accept="image/*" class="neon-input"></div>' +
+        '<img id="proofPreview" style="display:none;max-width:100%;border-radius:12px;margin-top:8px;">' : '';
+    return '<div style="padding:1rem;"><h2 class="neon-text"><i class="fas fa-coins"></i> TOP UP COIN</h2><div class="form-container">' +
+        '<div class="form-group"><label>Jumlah Koin</label><input type="number" id="coinAmount" class="neon-input" placeholder="minimal 100 coin" min="100" step="100" value="' + escHtml(_coinDraft) + '"></div>' +
+        '<div class="form-group"><label>Harga Coin</label><input type="text" id="coinPrice" class="neon-input locked-field" readonly value="' + _dPrice + '"></div>' +
+        '<div class="form-group"><label>Metode Pembayaran</label>' +
+        '<button type="button" id="selectPayBtn" class="neon-input" style="text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">' +
+        '<span id="selectedPayLabel">' + escHtml(payLabel(m)) + '</span><i class="fas fa-chevron-down"></i></button></div>' +
+        '<div class="min-note">minimal top up adalah 100 coin = Rp1.000</div>' +
+        '<div class="min-note">' + payInfoHtml(m) + '</div>' + proofHtml +
+        '<button class="btn-primary" id="submitTopUp" style="margin-top:14px;">' + btnLabel + '</button>' +
+        '<div id="qrisContainer">' + qrisBoxHtml() + '</div></div></div>';
+}
+function bindTopUpPage() {
+    var coinInput = document.getElementById('coinAmount');
+    var priceOutput = document.getElementById('coinPrice');
+    if (coinInput && priceOutput) {
+        coinInput.addEventListener('input', function(){
+            var v = parseInt(coinInput.value || '0', 10);
+            if (isNaN(v)) v = 0;
+            if (v > 0) v = Math.floor(v / 100) * 100;
+            priceOutput.value = 'Rp.' + (v * 10).toLocaleString('id-ID');
+            _coinDraft = coinInput.value;
+        });
+    }
+    var selectBtn = document.getElementById('selectPayBtn');
+    if (selectBtn) selectBtn.onclick = function(){
+        var items = appData.paymentMethods.map(function(m){
+            return { value: m.id, label: payLabel(m), sub: m.type === 'qris' ? 'Otomatis' : (m.type === 'manual' ? 'Manual (link admin)' : 'Transfer + bukti') };
+        });
+        openSheet('Pilih Metode Pembayaran', items, function(v){
+            _selectedPayId = v;
+            _proofFile = null;
+            var ci = document.getElementById('coinAmount');
+            if (ci) _coinDraft = ci.value;
+            renderContent();
+        });
+    };
+    var proofIn = document.getElementById('proofInput');
+    if (proofIn) proofIn.onchange = function(){
+        var f = proofIn.files[0] || null;
+        _proofFile = f;
+        var pv = document.getElementById('proofPreview');
+        if (pv) {
+            if (f) { pv.src = URL.createObjectURL(f); pv.style.display = 'block'; }
+            else pv.style.display = 'none';
+        }
+    };
+    var sub = document.getElementById('submitTopUp');
+    if (sub) sub.onclick = submitTopUp;
+    bindQrisButtons();
+    qrisTick();
+}
+async function submitTopUp() {
+    var coinVal = parseInt((document.getElementById('coinAmount') || {}).value || '0', 10);
+    if (!coinVal || coinVal < 100 || coinVal % 100 !== 0) return showPopup('<i class="fas fa-exclamation-triangle"></i> Minimal 100 coin, kelipatan 100', 'error');
+    var m = selectedPayMethod();
+    if (!m) return showPopup('<i class="fas fa-times-circle"></i> Metode pembayaran belum tersedia', 'error');
+
+    if (m.type === 'qris') return submitQrisTopUp();
+    if (m.type === 'manual') {
+        if (!m.contactLink) return showPopup('<i class="fas fa-times-circle"></i> Link admin belum diisi', 'error');
+        window.open(m.contactLink, '_blank');
+        return;
+    }
+
+    // Bank / E-Wallet: kirim request top up ke dev beserta bukti transfer
+    if (!_proofFile) return showPopup('<i class="fas fa-image"></i> Upload bukti transfer dulu', 'error');
+    showPopup('<i class="fas fa-spinner fa-spin"></i> Mengirim request...', 'success');
+    try {
+        var up = await uploadToStorage('topup-proof', _proofFile);
+        var txId = 'TX' + Date.now();
+        var tx = {
+            id: txId, userId: currentUser.id, username: currentUser.username,
+            coins: coinVal, amount: coinVal * 10, method: payLabel(m), type: m.type,
+            status: 'pending_manual', proof: up.url,
+            date: new Date().toLocaleString(), timestamp: new Date().toISOString()
+        };
+        appData.transactions.push(tx);
+        if (database) await database.ref('transactions/' + txId).set(tx);
+
+        // Juga kirim ke chat dev supaya langsung terlihat
+        var dev = appData.users.find(function(u){ return u && u.role === 'developer'; });
+        if (dev && database) {
+            var t1 = Date.now().toString();
+            await database.ref('messages/' + t1).set({ id: t1, from: currentUser.id, to: dev.id, type: 'text',
+                content: 'REQUEST TOP UP: ' + coinVal + ' coin via ' + tx.method + ' (ID ' + txId + ')',
+                timestamp: tx.timestamp, read: false });
+            var t2 = (Date.now() + 1).toString();
+            await database.ref('messages/' + t2).set({ id: t2, from: currentUser.id, to: dev.id, type: 'image',
+                content: up.url, name: up.name, timestamp: tx.timestamp, read: false });
+        }
+        _proofFile = null;
+        _coinDraft = '';
+        showPopup('<i class="fas fa-check-circle"></i> Request top up dikirim ke dev', 'success');
+        renderContent();
+    } catch(e) {
+        showPopup('<i class="fas fa-times-circle"></i> Gagal kirim request: ' + (e.message || e.code || 'unknown'), 'error');
+    }
+}
+
+// ============ ADMIN: TAMBAH / EDIT PRODUK (tipe: manual / file / link) ============
+function openAddProductModal() { openProductModal(null); }
+function openProductModal(existing) {
+    var isEdit = !!existing;
+    var st = {
+        tipe: isEdit ? (existing.tipe || 'manual') : 'manual',
+        linkAdmin: (isEdit && existing.tipe === 'manual') ? (existing.link || '') : '',
+        linkJual: (isEdit && existing.tipe === 'link') ? (existing.link || '') : '',
+        file: null,
+        photo: null,
+        curFileUrl: isEdit ? (existing.fileUrl || '') : '',
+        curFileName: isEdit ? (existing.fileName || '') : ''
+    };
+    var m = document.createElement('div');
+    m.className = 'modal-overlay';
+    m.innerHTML = '<div class="modal-content"><h3>' + (isEdit ? 'Edit Produk' : 'Tambah Produk') + '</h3>' +
+        '<div class="form-group"><label>Nama Produk</label><input type="text" id="pNama" class="neon-input" value="' + escHtml(isEdit ? existing.nama : '') + '"></div>' +
+        '<div class="form-group"><label>Tipe Produk</label><div class="tipe-tabs">' +
+        '<button type="button" class="tipe-tab" data-tipe="manual">Manual</button>' +
+        '<button type="button" class="tipe-tab" data-tipe="file">File</button>' +
+        '<button type="button" class="tipe-tab" data-tipe="link">Link</button></div></div>' +
+        '<div id="pBody"></div>' +
+        '<div class="form-group"><label>Stok</label><input type="number" id="pStok" class="neon-input" value="' + Number(isEdit ? existing.stok : 10) + '"></div>' +
+        '<div class="form-group"><label>Harga Coin</label><input type="number" id="pHarga" class="neon-input" value="' + Number(isEdit ? existing.hargaCoin : 100) + '"></div>' +
+        '<button class="btn-primary" id="saveP">' + (isEdit ? 'Simpan Perubahan' : 'Simpan') + '</button>' +
+        '<button class="btn-primary" id="closeP" style="background:#3a3a40;margin-top:8px;">Batal</button></div>';
+    document.body.appendChild(m);
+    document.getElementById('closeP').onclick = function(){ m.remove(); };
+
+    function renderBody() {
+        m.querySelectorAll('.tipe-tab').forEach(function(b){ b.classList.toggle('active', b.dataset.tipe === st.tipe); });
+        var body;
+        if (st.tipe === 'manual') {
+            body = '<div class="form-group"><label>Link Admin (WhatsApp/Telegram)</label><input type="text" id="pLinkAdmin" class="neon-input" placeholder="https://wa.me/..." value="' + escHtml(st.linkAdmin) + '"></div>';
+        } else if (st.tipe === 'file') {
+            var fileInfo = st.file ? 'Dipilih: ' + escHtml(st.file.name)
+                : (st.curFileUrl ? 'File saat ini: ' + escHtml(st.curFileName || 'file') + ' (pilih file baru untuk mengganti)' : '');
+            body = '<div class="form-group"><label>File Produk (File Manager / aplikasi lain)</label><input type="file" id="pFile" class="neon-input">' +
+                (fileInfo ? '<small>' + fileInfo + '</small>' : '') + '</div>';
+        } else {
+            body = '<div class="form-group"><label>Link yang Dijual</label><input type="text" id="pLinkJual" class="neon-input" placeholder="https://..." value="' + escHtml(st.linkJual) + '"></div>';
+        }
+        var photoInfo = st.photo ? 'Dipilih: ' + escHtml(st.photo.name)
+            : (isEdit && existing.foto ? 'Foto saat ini tetap dipakai (pilih baru untuk mengganti)' : '');
+        body += '<div class="form-group"><label>Foto Produk (dari galeri)</label><input type="file" id="pPhoto" accept="image/*" class="neon-input">' +
+            (photoInfo ? '<small>' + photoInfo + '</small>' : '') + '</div>';
+        document.getElementById('pBody').innerHTML = body;
+
+        var la = document.getElementById('pLinkAdmin');
+        if (la) la.oninput = function(){ st.linkAdmin = la.value; };
+        var lj = document.getElementById('pLinkJual');
+        if (lj) lj.oninput = function(){ st.linkJual = lj.value; };
+        var pf = document.getElementById('pFile');
+        if (pf) pf.onchange = function(){ st.file = pf.files[0] || null; renderBody(); };
+        document.getElementById('pPhoto').onchange = function(e){ st.photo = e.target.files[0] || null; renderBody(); };
+    }
+    m.querySelectorAll('.tipe-tab').forEach(function(b){
+        b.onclick = function(){ st.tipe = b.dataset.tipe; renderBody(); };
+    });
+    renderBody();
+
+    document.getElementById('saveP').onclick = async function(){
+        var btnSave = this;
+        // Saat edit, field yang dikosongkan memakai nilai lama, jadi cukup ubah 1 bagian saja
+        var nama = document.getElementById('pNama').value.trim() || (isEdit ? existing.nama : '');
+        var stokRaw = document.getElementById('pStok').value.trim();
+        var hargaRaw = document.getElementById('pHarga').value.trim();
+        var stok = (stokRaw === '' && isEdit) ? Number(existing.stok) : parseInt(stokRaw, 10);
+        var harga = (hargaRaw === '' && isEdit) ? Number(existing.hargaCoin) : parseInt(hargaRaw, 10);
+        if (!nama || isNaN(stok) || isNaN(harga) || stok < 0 || harga < 1) return showPopup('<i class="fas fa-exclamation-triangle"></i> Lengkapi nama, stok, dan harga', 'error');
+
+        // Jika tipe tidak diubah, link/file lama dipakai dan tidak wajib diisi ulang (termasuk produk lama tanpa tipe)
+        var curTipe = isEdit ? (existing.tipe || 'manual') : null;
+        var sameTipe = isEdit && curTipe === st.tipe;
+        var link = '';
+        if (st.tipe === 'manual') {
+            link = st.linkAdmin.trim() || (sameTipe ? (existing.link || '') : '');
+            if (!link && !sameTipe) return showPopup('<i class="fas fa-exclamation-triangle"></i> Link admin wajib diisi', 'error');
+        } else if (st.tipe === 'link') {
+            link = st.linkJual.trim() || (sameTipe ? (existing.link || '') : '');
+            if (!link && !sameTipe) return showPopup('<i class="fas fa-exclamation-triangle"></i> Link yang dijual wajib diisi', 'error');
+        } else if (!st.file && !st.curFileUrl && !sameTipe) {
+            return showPopup('<i class="fas fa-exclamation-triangle"></i> Pilih file produk dulu', 'error');
+        }
+
+        btnSave.disabled = true;
+        try {
+            var fileUrl = '', fileName = '';
+            if (st.tipe === 'file') {
+                if (st.file) {
+                    var up = await uploadToStorage('products', st.file, true);
+                    fileUrl = up.url; fileName = up.name;
+                } else {
+                    fileUrl = st.curFileUrl; fileName = st.curFileName;
+                }
+            }
+            var foto = (isEdit && existing.foto) ? existing.foto : PLACEHOLDER_IMG;
+            if (st.photo) {
+                try { foto = (await uploadToStorage('product-photos', st.photo)).url; }
+                catch(e) { showPopup('<i class="fas fa-exclamation-triangle"></i> Foto gagal diunggah, produk tetap disimpan', 'error'); }
+            }
+
+            var data = { nama: nama, stok: stok, hargaCoin: harga, tipe: st.tipe, link: link, fileUrl: fileUrl, fileName: fileName, foto: foto };
+            var newItem = null, target = null;
+            if (isEdit) {
+                target = appData.products.find(function(x){ return x && x.id === existing.id; }) || existing;
+                Object.assign(target, data);
+            } else {
+                newItem = Object.assign({ id: Date.now().toString(), nomor: appData.productCounter }, data);
+                appData.products.push(newItem);
+                appData.productCounter++;
+            }
+            // Tulis langsung ke database: produk per item, dan penomoran (productCounter)
+            if (!database) throw new Error('database belum terhubung (cek koneksi / config Firebase)');
+            var saveItem = isEdit ? target : newItem;
+            await database.ref('products/' + saveItem.id).set(JSON.parse(JSON.stringify(saveItem)));
+            if (!isEdit) await database.ref('meta/productCounter').set(appData.productCounter);
+            m.remove();
+            render();
+            showPopup('<i class="fas fa-check-circle"></i> ' + (isEdit ? 'Produk diperbarui!' : 'Produk ditambahkan!'), 'success');
+        } catch(e) {
+            btnSave.disabled = false;
+            if (newItem) appData.products = appData.products.filter(function(x){ return x !== newItem; });
+            showPopup('<i class="fas fa-times-circle"></i> Gagal simpan produk: ' + (e.message || e.code || 'unknown'), 'error');
+        }
+    };
+}
+
+// Animasi chat: masuk dari kanan (seperti membuka panel chat), kembali dari kiri
+var _chatShownFor = null;
+var _chatAnimBack = false;
+
+// ============ ADMIN: UBAH PASSWORD USER (disimpan ke database) ============
+function openAdminChangePwModal() {
+    var list = appData.users.filter(function(u){ return u && u.id && (isDev() || u.role !== 'developer'); });
+    if (!list.length) return showPopup('<i class="fas fa-times-circle"></i> Tidak ada user', 'error');
+    var m = document.createElement('div');
+    m.className = 'modal-overlay';
+    m.innerHTML = '<div class="modal-content"><h3><i class="fas fa-key"></i> Ubah Password User</h3>' +
+        '<div class="form-group"><label>Pilih User</label><select id="apwUser" class="neon-input" style="background:#121216;">' +
+        list.map(function(u){ return '<option value="' + escHtml(u.id) + '">' + escHtml(u.username) + ' (' + escHtml(u.email) + ')</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="form-group"><label>Password Baru</label><input type="text" id="apwNew" class="neon-input" placeholder="Password baru"></div>' +
+        '<button class="btn-primary" id="apwSave">UBAH PASSWORD</button>' +
+        '<button class="btn-primary" id="apwClose" style="background:#3a3a40;margin-top:8px;">Batal</button></div>';
+    document.body.appendChild(m);
+    document.getElementById('apwClose').onclick = function(){ m.remove(); };
+    document.getElementById('apwSave').onclick = async function(){
+        var btn = this;
+        var id = document.getElementById('apwUser').value;
+        var pw = document.getElementById('apwNew').value.trim();
+        if (!pw) return showPopup('<i class="fas fa-exclamation-triangle"></i> Password baru wajib diisi', 'error');
+        var u = appData.users.find(function(x){ return x && x.id === id; });
+        if (!u) return showPopup('<i class="fas fa-times-circle"></i> User tidak ditemukan', 'error');
+        btn.disabled = true;
+        try {
+            if (!database) throw new Error('database belum terhubung');
+            await database.ref('users/' + id).update({ password: pw, hasPassword: true });
+            u.password = pw; u.hasPassword = true;
+            m.remove();
+            showPopup('<i class="fas fa-check-circle"></i> Password ' + u.username + ' berhasil diubah', 'success');
+        } catch(e) {
+            btn.disabled = false;
+            showPopup('<i class="fas fa-times-circle"></i> Gagal ubah password: ' + (e.message || e.code || 'unknown'), 'error');
+        }
+    };
+}
+
+// ============ ADMIN: TAMBAH METODE PEMBAYARAN ============
+var _pmFields = {
+    bank: [['bankName', 'Nama Bank (BCA, BRI, dll)'], ['accountNumber', 'No. Rekening'], ['accountName', 'Atas Nama']],
+    ewallet: [['platform', 'Platform (DANA, OVO, GOPAY, dll)'], ['number', 'Nomor HP / Rekening'], ['name', 'Atas Nama']],
+    manual: [['contactLink', 'Link Admin (WhatsApp/Telegram)']]
+};
+function openAddPaymentModal() {
+    var m = document.createElement('div');
+    m.className = 'modal-overlay';
+    m.innerHTML = '<div class="modal-content"><h3>Tambah Metode Pembayaran</h3>' +
+        '<div class="form-group"><label>Jenis</label><select id="pmJenis" class="neon-input" style="background:#121216;">' +
+        '<option value="bank">Bank (transfer + bukti)</option>' +
+        '<option value="ewallet">E-Wallet (transfer + bukti)</option>' +
+        '<option value="manual">Manual (link admin)</option></select></div>' +
+        '<div id="pmFields"></div>' +
+        '<button class="btn-primary" id="savePm">Simpan</button>' +
+        '<button class="btn-primary" id="closePm" style="background:#3a3a40;margin-top:8px;">Batal</button></div>';
+    document.body.appendChild(m);
+    var sel = document.getElementById('pmJenis');
+    function fields() {
+        document.getElementById('pmFields').innerHTML = _pmFields[sel.value].map(function(f){
+            return '<div class="form-group"><label>' + f[1] + '</label><input type="text" id="pf_' + f[0] + '" class="neon-input"></div>';
+        }).join('');
+    }
+    sel.onchange = fields;
+    fields();
+    document.getElementById('closePm').onclick = function(){ m.remove(); };
+    document.getElementById('savePm').onclick = async function(){
+        var j = sel.value;
+        var pm = { id: 'pm_' + Date.now(), type: j };
+        var complete = true;
+        _pmFields[j].forEach(function(f){
+            var v = document.getElementById('pf_' + f[0]).value.trim();
+            if (!v) complete = false;
+            pm[f[0]] = v;
+        });
+        if (!complete) return showPopup('<i class="fas fa-exclamation-triangle"></i> Lengkapi semua field', 'error');
+        if (j === 'manual') pm.name = 'Admin WannShop';
+        appData.paymentMethods.push(pm);
+        var saved = await fbSave('paymentMethods', appData.paymentMethods);
+        if (!saved) {
+            appData.paymentMethods.pop();
+            return showPopup('<i class="fas fa-times-circle"></i> Gagal menyimpan ke database', 'error');
+        }
+        m.remove();
+        showPopup('<i class="fas fa-check-circle"></i> Metode pembayaran ditambahkan!', 'success');
+        render();
+    };
+}
+
+// ============ ADMIN: MAINTENANCE (foto opsional, ukuran asli) ============
+function openMaintenanceModal() {
+    var m = document.createElement('div');
+    m.className = 'modal-overlay';
+    m.innerHTML = '<div class="modal-content"><h3>Maintenance</h3>' +
+        '<div class="form-group"><label>Nama</label><input type="text" id="mNama" class="neon-input"></div>' +
+        '<div class="form-group"><label>Link</label><input type="text" id="mLink" class="neon-input"></div>' +
+        '<div class="form-group"><label>Foto (opsional, ukuran asli)</label><input type="file" id="mFoto" accept="image/*" class="neon-input"></div>' +
+        '<button class="btn-primary" id="saveM">Aktifkan</button>' +
+        '<button class="btn-primary" id="closeM" style="background:#3a3a40;margin-top:8px;">Batal</button></div>';
+    document.body.appendChild(m);
+    document.getElementById('closeM').onclick = function(){ m.remove(); };
+    document.getElementById('saveM').onclick = async function(){
+        var nama = document.getElementById('mNama').value.trim();
+        var link = document.getElementById('mLink').value.trim();
+        if (!nama || !link) return showPopup('<i class="fas fa-exclamation-triangle"></i> Lengkapi', 'error');
+        showPopup('<i class="fas fa-spinner fa-spin"></i> Menyimpan...', 'success');
+        try {
+            var f = document.getElementById('mFoto').files[0];
+            var foto = f ? (await uploadToStorage('maintenance', f)).url : '';
+            var data = { active: true, nama: nama, link: link, foto: foto };
+            await fbSave('maintenance', data);
+            maintenanceData = data;
+            m.remove();
+            checkMaintenance();
+            render();
+        } catch(e) {
+            showPopup('<i class="fas fa-times-circle"></i> Gagal: ' + (e.message || e.code || 'unknown'), 'error');
+        }
+    };
+}
+
+// ============ BOOT ============
+(async function boot() {
+    sessionFromCache = restoreSessionFast();
+    render();
+    // Database dimuat di latar belakang: website langsung terbuka tanpa menunggu
+    fbLoad().then(function(){
+        fullDataLoaded = true;
+        setupListeners();
+        reconcileSession();
+        render();
+    }).catch(function(e){ console.error('[ERR] boot:', e); });
+    // Menangkap hasil login Google mode redirect (setelah kembali dari halaman Google)
+    if (auth) {
+        auth.getRedirectResult().then(function(r){
+            if (r && r.user) return handleGoogleUser(r.user);
+        }).catch(function(e){ console.error('[ERR] redirect:', e && e.message); });
+    }
+    handleResetLinkFromUrl();
+})();
+</script>
+</body>
+</html>
